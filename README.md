@@ -1,1 +1,253 @@
-# intergas-xtend-monitoring
+# Intergas Xtend monitoring
+
+The [Xtend Split](https://www.intergasheating.co.uk/homeowner/products/xtend-split/) is a great heatpump solution from the company Intergas.
+Annoyingly, they limited the web UI built-in the unit to only work on a ephemeral WLAN (that you trigger by pressing a button on the indoor unit). At that point, a purple LED starts blinking slowly and you have a few minutes to connect to a Wi-Fi hostspot with a device. 
+When the client disconnects or stops making HTTP requests the WLAN goes down.
+
+## Objectives:
+
+1. Display stats about what the boiler is doing on an e-paper display
+1. Relay chosen data points via MQTT to a given target 
+1. Create a simple web UI that displays stats about the heatpump (and maybe change some settings), accessible on my home LAN (to prevent from having to connect to the hotspot)
+
+## Bill of materials
+
+- [Pi Zero 2 W](https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/)
+- [Waveshare 2.13inch Touch e-Paper HAT](https://www.waveshare.com/wiki/2.13inch_Touch_e-Paper_HAT?srsltid=AY6E963Hf3RcQYHbVGhGW2QRGAlfqep-OSWCdgM45wID_V-eBIHDL2Qt)
+- [Waveshare PoE/ETH/USB HUB HAT](https://www.waveshare.com/poe-eth-usb-hub-hat.htm?srsltid=AY6E961UQUa0eJwYTKNlJBAEv-t19gITXsPYno8kuaKbg_RuuIOa-r5K)
+
+## Stack
+
+An ePaper display HAT sits on top of the Pi and a PoE+USB hub with pogo pins is used underneath to make a nice and compact unit.
+The ePaper display will show a few select stats about the heatpump.
+The PoE+USB board will power the device and connect it to the LAN.
+The Pi will also connect via Wi-Fi to the WLAN hotspot created by Xtend's indoor unit.
+
+```mermaid
+flowchart TB
+    %% Top Layer: External Networks
+    subgraph Networks ["🌐 Network Connections"]
+        direction LR
+        LAN[("🏠 Home LAN<br/>(PoE Switch)")]
+        Heatpump["♨️ Heat Pump<br/>(Xtend Hotspot WLAN)"]
+    end
+
+    %% Bottom Layer: Hardware Stack
+    subgraph PiStack ["Hardware Stack"]
+        direction TB
+        PoE["🔌 Waveshare PoE/ETH/<br/>USB HUB HAT"]
+        Pi["🧠 Raspberry Pi Zero 2 W<br/>(Monitor & API Client)"]
+        ePaper["🖥️ Waveshare 2.13inch<br/>Touch e-Paper HAT"]
+        
+        PoE -- "5V Power &<br/>USB Ethernet" --> Pi
+        Pi -- "SPI / I2C<br/>(GPIO Header)" --> ePaper
+    end
+
+    %% Connections between Networks and Hardware
+    LAN <-- "Ethernet + 802.3af PoE<br/>(Power & SSH)" --> PoE
+    Heatpump <-- "Wi-Fi Client<br/>(Local API Queries)" --> Pi
+
+    %% Styling (Explicit dark text added for high contrast in Dark & Light themes)
+    style Networks fill:none,stroke:none
+    style PiStack fill:#f8f9fa,stroke:#333,stroke-width:2px,stroke-dasharray: 5 5,color:#111111
+    style Pi fill:#d4edda,stroke:#28a745,stroke-width:2px,color:#0b2e13
+    style PoE fill:#cce5ff,stroke:#004085,stroke-width:2px,color:#002752
+    style ePaper fill:#fff3cd,stroke:#856404,stroke-width:2px,color:#533f03
+```
+
+## Pi Setup
+
+1. Download [Rasberry Pi Imager](https://www.raspberrypi.com/software/)
+1. Run Raspberry Pi Imager
+    - Device: Rasbery Pie Zero 2 W
+    - OS: Raspberry Pi OS (64-bit)
+    - Choose SD card
+    - Hostmame (optional): xtendpi (can be used to connect via xtendpi.local)
+    - Localisation: Set your timezone + keyboard layout
+    - User: 
+        - Username: pi
+        - Password: set_to_something_secure
+        - Confirm password: ... 
+    - Wi-Fi: 
+        - SSID: Xtend-0000000000 _--> Replace with the SSDI your indoor Xtend unit broadcasts when you press the button_
+        - Password: xxx _--> Replace with the password unique to your unit_
+        - Confirm password: xxx
+    - Remote access:
+        - Enable SSH
+        - Use public key authenticaiton (upload your public key)
+    - Raspberry Pi Connect: leave disable unless you wan to use it.
+    - Create the SD card
+1. Edit files at the root of the `bootfs` partition that the Raspbery Pi Image created.
+    - `config.txt`
+        - To enable the PoE Ethernet + USB hub, add `dtoverlay=dwc2,dr_mode=host` at the _bottom_ of the file.
+1. Turn on Pi. 
+    - Power it via PoE
+    - Powering via USB seems a bit finicky, if the ETH + USB hub doesn't seem to initialise, try powering it from the USB+PoE board, or the 1st USB micro socket on the Pi itself. After a few attemps it seems to work.
+1. Recommended: configure your default SSH key for the SSH client in `~/.ssh/config`.
+1. Optional: `ping pixtend.local` and make note of the IP address of your device.
+1. SSH into the device: `ssh pi@xtendpi.local` (or `ssh xtendpi` if you set an entry in `~/.ssh/config`)
+1. Check you can connect to the Xtend's adhock WiFi network
+    - Press the button on the Xtend (the unit's LED should blinking a pink LED at 1 Hz) 
+    - Type `nmcli device status` to check the status of devices using the network manager cli.
+    - Wait a bit, the WiFi radio should be on and connect automatically?
+    - If the Wi-Fi config set in the Rasbertry Pi Imager did not work run this command (it will default to auto-reconnect):
+        - `sudo nmcli device wifi connect "Xtend-0000000000" password "xxx" ifname wlan0`
+    - The following command should help troubleshoot:
+        - Type `sudo nmcli radio wifi on` to ensure wifi is ON, then `sudo nmcli device connect wlan0` to connect.
+        - Type `nmcli device status`: you should now see wlan0 as connected to `netplan-wlan0-Xtend-xxxxxxxxxx`
+        - `nmcli device show wlan0` to review the IP settings for that connection. You should see a gateway on `10.20.30.1`
+        - Once connected, test you can download HTML from the unit with the command below.
+    - Run `nmcli -g GENERAL.CON-UUID device show wlan0` and make a note of your unique identifier (see [install.sh](./install.sh)) 👀
+
+Output of a _curl_ command to test that downloading the HTML page from the Xtend web portal works:
+
+```bash
+pi@xtendpi:~ $ curl -L -A "Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" "http://10.20.30.1/" --compressed --output ./test.htm
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+100   916    0   916    0     0  32756      0 --:--:-- --:--:-- --:--:-- 33925
+pi@xtendpi:~ $ cat test.htm
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="description" content="" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        
+		<link rel="modulepreload" href="/_app/immutable/entry/start.10138344.js">
+		<link rel="modulepreload" href="/_app/immutable/chunks/scheduler.f827a23b.js"
+		...
+```
+
+## Optional Pi Setup
+
+On the pi, the following should be done:
+
+Install updates: `sudo apt update`
+
+Install vim: `sudo apt install -y vim`
+
+Enabling auto-upgrades:
+
+1. Install unattended-upgrades: `sudo apt install unattended-upgrades`
+1. Enable automatic updates: `sudo dpkg-reconfigure --priority=low unattended-upgrades`
+1. Review origins configured in `/etc/apt/apt.conf.d/50unattended-upgrades` 
+
+## Reverse engineering the Xtend web UI
+
+When you connect a device to the Xtend hotspot. A web app loads on http://10.20.30.1.
+
+This web app is really nice and lets you see statistics about the heatpump.
+
+From that page you can also "authenticate" with a special "15" code in order to be able to change settings in the service menu.
+
+In order to analyse how the web app works, I used Firefox, enabled the developer tools, turned on "Persist logs" in the net work tab and capture some HTTP traffic. I then saved all those requests to an .HAR file which is a JSON representation of it.
+I spotted a file named 'en.7eb29d56.js` that is served for the web app. It contains a reference (in plain english) of all the values that can be retrieved using the xtend API!
+
+An LLM was pointed at those two file and tasked to summarise how it works.
+
+See [Intergas Xtend Heat Pump API & Field Reference](./api-reference.md) and [fields.json](./fields.json).
+
+## Polling the Xtend API
+
+Our script will fetch stats using the `GET /api/stats/values` API call every couple of seconds. This should also keep-alive the Wi-Fi hostpot.
+
+Let's decouple the fetching of the data and what to do with it by installing a local MQTT service on the Pi and pushing the fetched values to it.
+
+Advantages:
+- No database calls or complex file operations, or worries about running out of disk space
+- Fan-out for free. Multiple scripts or services will be ablet o subscription to our `xtend/telemetry` topic.
+- Clean separation of concerns, the script just gets the data, decodes it and publishes a clean JSON payload.
+
+## Deploying to the Pi
+
+Create a local settings file from the tracked example:
+
+```bash
+cp settings.example.env settings.env
+```
+
+In `settings.env`, replace the example UUID with the Xtend connection UUID for `wlan0`. Find it with:
+
+```bash
+ssh xtendpi 'nmcli -g GENERAL.CON-UUID device show wlan0'
+```
+
+`settings.env` is ignored by Git; keep the example template unchanged. Then, from the project directory, run:
+
+```bash
+bash ./install.sh
+```
+
+The script connects using `ssh xtendpi`, installs _Python_, _Mosquitto_ and the required _Python packages_.
+It also copies the _poller_, [field map](./fields.json), _systemd unit_, and _NetworkManager dispatcher_ to their required locations.
+It enables _Mosquitto_, but does not enable the poller at boot. Instead, NetworkManager adds the route to `10.20.30.0/24` and starts the poller when the configured Xtend Wi-Fi connection comes up. It stops the poller and removes that route when the connection goes down. The route is installed with `ip route replace`, so rerunning the installer or reconnecting Wi-Fi does not create duplicates.
+
+The installer reads `XTEND_CONNECTION_UUID` from `settings.env`. If you omit that file, it identifies the saved Wi-Fi connection by looking for `Xtend` in its NetworkManager connection name. You can also pass a UUID explicitly:
+
+```bash
+bash ./install.sh xtendpi <connection-uuid>
+```
+
+After the initial full installation, deploy just one changed file with `--only`:
+
+```bash
+bash ./install.sh --only xtend_poller.py
+bash ./install.sh --only fields.json
+bash ./install.sh --only systemd/wifi-poller.service
+bash ./install.sh --only NetworkManager/99-wifi-poller
+```
+
+The file name is relative to the project directory. Single-file deployments skip dependency installation, so run the full installer first. The poller is restarted if the Xtend Wi-Fi connection is active.
+
+The SSH user must have permission to run `sudo`; the script may prompt for its password.
+
+Run `bash ./install.sh` again after changing the poller, field map, or service definitions. The active poller is restarted if the Xtend Wi-Fi connection is currently up; otherwise, the service stays stopped until NetworkManager brings that connection up.
+
+## Monitoring & Debugging
+
+To view live script output, run `journalctl -u wifi-poller.service -f`
+To check if the service is currently active: `systemctl status wifi-poller.service`
+
+--- 
+
+
+# TODO: 
+
+- Store values in a time series database (make sure the database will not run out of space, limit to up to 24 hours of data).
+- Display values on the ePaper display connected to GPIO.
+
+
+
+
+---
+
+# Troubleshooting
+
+USB hub not active sometimes after boot:
+
+Set Up an Automatic Boot Rebind Service
+
+1. Create a new systemd service file:bash
+sudo nano /etc/systemd/system/usb-rebind.service
+Use code with caution.
+2. Paste the following configuration:ini
+[Unit]
+Description=Rebind dwc2 USB controller on boot to detect USB hub
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 5
+ExecStart=/bin/sh -c 'echo 3f980000.usb > /sys/bus/platform/drivers/dwc2/unbind && sleep 1 && echo 3f980000.usb > /sys/bus/platform/drivers/dwc2/bind'
+
+[Install]
+WantedBy=multi-user.target
+Use code with caution.
+3. Save and exit (Ctrl+O, Enter, then Ctrl+X).
+4. Enable the service:bash
+sudo systemctl enable usb-rebind.service
+Use code with caution.
+5. Test with a full cold boot:
+Shut down (sudo shutdown -h now), unplug power for 5 seconds, and power back up with the hub attached.
+(Note: If the hub has its own power brick and is physically back-powering the Pi's 5V rail during startup, a software reset won't clear a latched hardware state—in that case, isolating the 5V VBUS pin on the hub's uplink cable will be necessary.)

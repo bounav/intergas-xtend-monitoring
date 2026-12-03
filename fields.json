@@ -1,0 +1,930 @@
+{
+  "metadata": {
+    "device": "Intergas Xtend",
+    "base_url": "http://10.20.30.1",
+    "auth_endpoint": "/api/auth",
+    "auth_payload": {
+      "code": "15"
+    },
+    "stats_endpoint": "/api/stats/values",
+    "poll_interval_seconds": 2,
+    "sentinel_unavailable": 32767
+  },
+  "fields": {
+    "79b3": {
+      "key_name": "room_temp_actual",
+      "label": "Room / Inside \u2014 Actual Temperature",
+      "category": "temperatures",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "7921": {
+      "key_name": "room_temp_setpoint",
+      "label": "Room / Inside \u2014 Setpoint",
+      "category": "temperatures",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "7e7a": {
+      "key_name": "outside_temp_raw",
+      "label": "Outside Temperature (Raw / Uncalibrated)",
+      "category": "temperatures",
+      "type": "int",
+      "factor": 1,
+      "unit": "\u00b0C"
+    },
+    "62d1": {
+      "key_name": "outside_temp_filtered",
+      "label": "Outside Temperature (System / Filtered)",
+      "category": "temperatures",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "7767": {
+      "key_name": "ambient_reference_temp",
+      "label": "Ambient / Reference Temperature",
+      "category": "temperatures",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "6280": {
+      "key_name": "ch_water_return_temp",
+      "label": "CH Water \u2014 Return",
+      "category": "temperatures",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "621d": {
+      "key_name": "ch_water_supply_temp",
+      "label": "CH Water \u2014 Supply",
+      "category": "temperatures",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "62e7": {
+      "key_name": "ch_water_supply_temp_stats",
+      "label": "CH Water \u2014 Supply (Live Stats)",
+      "category": "temperatures",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "62ed": {
+      "key_name": "ch_water_setpoint_temp",
+      "label": "CH Water \u2014 Setpoint",
+      "category": "temperatures",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "620f": {
+      "key_name": "ch_water_aux_supply_temp",
+      "label": "CH Water \u2014 Aux Supply 1",
+      "category": "temperatures",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "6206": {
+      "key_name": "ch_water_aux_return_temp",
+      "label": "CH Water \u2014 Aux Return 1",
+      "category": "temperatures",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "7ee6": {
+      "key_name": "boiler_return_temp",
+      "label": "Boiler \u2014 Return Temperature",
+      "category": "temperatures",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "7e81": {
+      "key_name": "boiler_supply_temp",
+      "label": "Boiler \u2014 Supply Temperature",
+      "category": "temperatures",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "7e31": {
+      "key_name": "boiler_setpoint_temp",
+      "label": "Boiler \u2014 Setpoint",
+      "category": "temperatures",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "7ed3": {
+      "key_name": "ch_water_pressure",
+      "label": "CH Water \u2014 Pressure",
+      "category": "hydraulics",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "bar"
+    },
+    "629c": {
+      "key_name": "ch_water_flow",
+      "label": "CH Water \u2014 Flow",
+      "category": "hydraulics",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "l/min"
+    },
+    "65b0": {
+      "key_name": "discharge_gas_pressure",
+      "label": "Discharge Gas Pressure",
+      "category": "refrigeration",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "bar"
+    },
+    "6579": {
+      "key_name": "suction_pressure",
+      "label": "Suction Pressure",
+      "category": "refrigeration",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "bar"
+    },
+    "65d9": {
+      "key_name": "exhaust_gas_temp",
+      "label": "Exhaust Gas Temperature",
+      "category": "refrigeration",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "6505": {
+      "key_name": "suction_line_gas_temp",
+      "label": "Suction Line Gas Temperature",
+      "category": "refrigeration",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "65c1": {
+      "key_name": "evaporator_temp",
+      "label": "Evaporator Temperature",
+      "category": "refrigeration",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "6cfb": {
+      "key_name": "condensor_gas_temp",
+      "label": "Condensor Gas Temperature",
+      "category": "refrigeration",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "6c33": {
+      "key_name": "condensor_liquid_temp",
+      "label": "Condensor Liquid Temperature",
+      "category": "refrigeration",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "6c53": {
+      "key_name": "suction_line_overheat",
+      "label": "Suction Line Overheat (Superheat)",
+      "category": "refrigeration",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "6c26": {
+      "key_name": "discharge_overheat",
+      "label": "Discharge Overheat (Superheat)",
+      "category": "refrigeration",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "6ceb": {
+      "key_name": "subcooling",
+      "label": "Subcooling",
+      "category": "refrigeration",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "65a7": {
+      "key_name": "compressor_freq_actual",
+      "label": "Compressor Frequency (Actual)",
+      "category": "refrigeration",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "Hz"
+    },
+    "658a": {
+      "key_name": "compressor_freq_target",
+      "label": "Compressor Frequency (Target)",
+      "category": "refrigeration",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "Hz"
+    },
+    "6c8a": {
+      "key_name": "fan_speed_actual",
+      "label": "Fan Speed (Actual)",
+      "category": "refrigeration",
+      "type": "int",
+      "factor": 1,
+      "unit": "rpm"
+    },
+    "6c61": {
+      "key_name": "fan_speed_target",
+      "label": "Fan Speed (Target)",
+      "category": "refrigeration",
+      "type": "int",
+      "factor": 1,
+      "unit": "rpm"
+    },
+    "6c66": {
+      "key_name": "eev_position",
+      "label": "Electronic Expansion Valve (EEV) Position",
+      "category": "refrigeration",
+      "type": "int",
+      "factor": 1,
+      "unit": "steps"
+    },
+    "6578": {
+      "key_name": "hp_working_mode",
+      "label": "Heat Pump Working Mode",
+      "category": "refrigeration",
+      "type": "enum",
+      "factor": 1,
+      "unit": null,
+      "enum_values": {
+        "0": "HP_WM_COOLING",
+        "1": "HP_WM_HEATING",
+        "2": "HP_WM_DEFROSTING",
+        "3": "HP_WM_PUMPDOWN",
+        "255": "HP_WM_UNDEFINED"
+      }
+    },
+    "65d0": {
+      "key_name": "hp_actuator_flags",
+      "label": "Heat Pump Relay / Actuator Bitmask",
+      "category": "refrigeration",
+      "type": "bitmask",
+      "factor": 1,
+      "unit": null,
+      "bits": {
+        "0": "compressor",
+        "1": "waterpump",
+        "2": "fourWayValve",
+        "3": "fanMotor",
+        "4": "antifreezeHeatingStrip",
+        "5": "crankAntifreezeHeatingStrip",
+        "6": "sprayValve",
+        "7": "auxiliaryElectricHeater",
+        "8": "dhwPump",
+        "9": "threewayValve"
+      }
+    },
+    "50f2": {
+      "key_name": "hp_electric_power",
+      "label": "Heat Pump \u2014 Electric Power Retrieved",
+      "category": "power",
+      "type": "int",
+      "factor": 1,
+      "unit": "W"
+    },
+    "503e": {
+      "key_name": "hp_thermal_power",
+      "label": "Heat Pump \u2014 Thermal Output",
+      "category": "power",
+      "type": "int",
+      "factor": 1,
+      "unit": "W"
+    },
+    "5088": {
+      "key_name": "boiler_thermal_power",
+      "label": "Boiler \u2014 Thermal Output",
+      "category": "power",
+      "type": "int",
+      "factor": 1,
+      "unit": "W"
+    },
+    "5077": {
+      "key_name": "total_thermal_power",
+      "label": "Total Thermal Output",
+      "category": "power",
+      "type": "int",
+      "factor": 1,
+      "unit": "W"
+    },
+    "5041": {
+      "key_name": "cop_instant",
+      "label": "Instantaneous COP",
+      "category": "power",
+      "type": "float",
+      "factor": 0.1,
+      "unit": "COP"
+    },
+    "84d1": {
+      "key_name": "boiler_modulation_level",
+      "label": "Boiler \u2014 Modulation Level",
+      "category": "power",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "%"
+    },
+    "50ae": {
+      "key_name": "hp_ch_electric_prev_day",
+      "label": "Heat Pump Electric Used \u2014 Previous Day",
+      "category": "energy",
+      "type": "float",
+      "factor": 0.1,
+      "unit": "kWh"
+    },
+    "50f7": {
+      "key_name": "hp_ch_electric_total",
+      "label": "Heat Pump Electric Used \u2014 Total",
+      "category": "energy",
+      "type": "float",
+      "factor": 0.1,
+      "unit": "kWh"
+    },
+    "5099": {
+      "key_name": "hp_ch_thermal_prev_day",
+      "label": "Heat Pump Thermal Generated \u2014 Previous Day",
+      "category": "energy",
+      "type": "float",
+      "factor": 0.1,
+      "unit": "kWh"
+    },
+    "506a": {
+      "key_name": "hp_ch_thermal_total",
+      "label": "Heat Pump Thermal Generated \u2014 Total",
+      "category": "energy",
+      "type": "float",
+      "factor": 0.1,
+      "unit": "kWh"
+    },
+    "5008": {
+      "key_name": "boiler_ch_thermal_prev_day",
+      "label": "Boiler Thermal Generated \u2014 Previous Day",
+      "category": "energy",
+      "type": "float",
+      "factor": 0.1,
+      "unit": "kWh"
+    },
+    "5051": {
+      "key_name": "boiler_ch_thermal_total",
+      "label": "Boiler Thermal Generated \u2014 Total",
+      "category": "energy",
+      "type": "float",
+      "factor": 0.1,
+      "unit": "kWh"
+    },
+    "503f": {
+      "key_name": "hp_ch_cop_prev_day",
+      "label": "Heat Pump CH COP \u2014 Previous Day",
+      "category": "energy",
+      "type": "float",
+      "factor": 0.1,
+      "unit": "COP"
+    },
+    "50ff": {
+      "key_name": "hp_dhw_electric_prev_day",
+      "label": "Heat Pump Electric Used (DHW) \u2014 Previous Day",
+      "category": "energy",
+      "type": "float",
+      "factor": 0.1,
+      "unit": "kWh"
+    },
+    "5031": {
+      "key_name": "hp_dhw_electric_total",
+      "label": "Heat Pump Electric Used (DHW) \u2014 Total",
+      "category": "energy",
+      "type": "float",
+      "factor": 0.1,
+      "unit": "kWh"
+    },
+    "5098": {
+      "key_name": "hp_dhw_thermal_prev_day",
+      "label": "Heat Pump Thermal Generated (DHW) \u2014 Previous Day",
+      "category": "energy",
+      "type": "float",
+      "factor": 0.1,
+      "unit": "kWh"
+    },
+    "2963": {
+      "key_name": "hp_dhw_thermal_total",
+      "label": "Heat Pump Thermal Generated (DHW) \u2014 Total",
+      "category": "energy",
+      "type": "float",
+      "factor": 0.1,
+      "unit": "kWh"
+    },
+    "4a76": {
+      "key_name": "boiler_dhw_thermal_prev_day",
+      "label": "Boiler Thermal Generated (DHW) \u2014 Previous Day",
+      "category": "energy",
+      "type": "int",
+      "factor": 1,
+      "unit": "kWh"
+    },
+    "4aeb": {
+      "key_name": "boiler_dhw_thermal_total_or_basepan_starts",
+      "label": "Boiler Thermal Generated (DHW) Total / Base Pan Heater Starts",
+      "category": "energy",
+      "type": "int",
+      "factor": 1,
+      "unit": "kWh"
+    },
+    "7fec": {
+      "key_name": "hp_block_reason_or_dhw_cop",
+      "label": "Heat Pump Block Reason (Live) / DHW COP (Energy Table)",
+      "category": "status",
+      "type": "enum",
+      "factor": 1,
+      "unit": null,
+      "enum_values": {
+        "0": "BIVALENT_HEATPUMP_BLOCKED_REASON_NONE",
+        "1": "BIVALENT_HEATPUMP_BLOCKED_REASON_NO_DEMAND",
+        "2": "BIVALENT_HEATPUMP_BLOCKED_REASON_LOCKOUT",
+        "3": "BIVALENT_HEATPUMP_BLOCKED_REASON_HEATPUMP_FAULT",
+        "4": "BIVALENT_HEATPUMP_BLOCKED_REASON_COLD_START_OVERRIDE",
+        "5": "BIVALENT_HEATPUMP_BLOCKED_REASON_OVERTEMPERATURE",
+        "6": "BIVALENT_HEATPUMP_BLOCKED_REASON_PASSIVE_DEFROST",
+        "7": "BIVALENT_HEATPUMP_BLOCKED_REASON_ACTIVE_DEFROST_PROHIBITED",
+        "8": "BIVALENT_HEATPUMP_BLOCKED_REASON_SENSOR_CAL",
+        "32": "BIVALENT_HEATPUMP_BLOCKED_REASON_OUTSIDE_ODU_OPRANGE",
+        "33": "BIVALENT_HEATPUMP_BLOCKED_REASON_HIGH_WATERTEMP",
+        "34": "BIVALENT_HEATPUMP_BLOCKED_REASON_LOW_OUTDOORTEMP",
+        "35": "BIVALENT_HEATPUMP_BLOCKED_REASON_SGREADY",
+        "36": "BIVALENT_HEATPUMP_BLOCKED_REASON_BOILER_ONLY_OP",
+        "37": "BIVALENT_HEATPUMP_BLOCKED_REASON_CLOCK_PROGRAM",
+        "38": "BIVALENT_HEATPUMP_BLOCKED_REASON_COP_LOW",
+        "39": "BIVALENT_HEATPUMP_BLOCKED_REASON_NO_TOD_SENSOR",
+        "40": "BIVALENT_HEATPUMP_BLOCKED_REASON_LOW_WATERTEMP",
+        "41": "BIVALENT_HEATPUMP_BLOCKED_REASON_HIGH_OUTDOORTEMP",
+        "42": "BIVALENT_HEATPUMP_BLOCKED_REASON_DHW_BACKUP_ACTIVE",
+        "43": "BIVALENT_HEATPUMP_BLOCKED_REASON_DM_CONTROL_STOP",
+        "44": "BIVALENT_HEATPUMP_BLOCKED_REASON_EXTERNAL_POWER_LIMIT",
+        "255": "BIVALENT_HEATPUMP_BLOCKED_REASON_UNKNOWN"
+      }
+    },
+    "b28c": {
+      "key_name": "hp_cooling_electric_prev_day",
+      "label": "Heat Pump Electric Used (Cooling) \u2014 Previous Day",
+      "category": "energy",
+      "type": "int",
+      "factor": 1,
+      "unit": "kWh"
+    },
+    "b2bc": {
+      "key_name": "hp_cooling_electric_total",
+      "label": "Heat Pump Electric Used (Cooling) \u2014 Total",
+      "category": "energy",
+      "type": "int",
+      "factor": 1,
+      "unit": "kWh"
+    },
+    "8439": {
+      "key_name": "hp_cooling_thermal_prev_day_or_out_of_range_param",
+      "label": "Heat Pump Thermal (Cooling) Prev Day / Out-of-Range Parameter ID",
+      "category": "energy",
+      "type": "int",
+      "factor": 1,
+      "unit": "kWh"
+    },
+    "4133": {
+      "key_name": "hp_cooling_thermal_total",
+      "label": "Heat Pump Thermal Generated (Cooling) \u2014 Total",
+      "category": "energy",
+      "type": "int",
+      "factor": 1,
+      "unit": "kWh"
+    },
+    "63f0": {
+      "key_name": "compressor_starts_ch",
+      "label": "Compressor Starts \u2014 CH",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "#"
+    },
+    "63a7": {
+      "key_name": "compressor_starts_dhw",
+      "label": "Compressor Starts \u2014 DHW",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "#"
+    },
+    "63e4": {
+      "key_name": "compressor_starts_cooling",
+      "label": "Compressor Starts \u2014 Cooling",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "#"
+    },
+    "63b3": {
+      "key_name": "compressor_runtime_ch",
+      "label": "Compressor Runtime \u2014 CH",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "hours"
+    },
+    "6358": {
+      "key_name": "compressor_runtime_dhw",
+      "label": "Compressor Runtime \u2014 DHW",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "hours"
+    },
+    "6339": {
+      "key_name": "compressor_runtime_cooling",
+      "label": "Compressor Runtime \u2014 Cooling",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "hours"
+    },
+    "63df": {
+      "key_name": "hours_on_power",
+      "label": "Hours on Power (Uptime)",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "hours"
+    },
+    "6a8e": {
+      "key_name": "power_cycles",
+      "label": "Power Cycles",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "#"
+    },
+    "6ac5": {
+      "key_name": "defrost_cycles",
+      "label": "Defrost Cycles",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "#"
+    },
+    "4e3a": {
+      "key_name": "dhw_pump_hours",
+      "label": "DHW Pump Hours",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "hours"
+    },
+    "4eeb": {
+      "key_name": "crank_heater_hours",
+      "label": "Crank Heater Hours",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "hours"
+    },
+    "4e13": {
+      "key_name": "base_pan_heater_hours",
+      "label": "Base Pan Heater Hours",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "hours"
+    },
+    "4a22": {
+      "key_name": "dhw_pump_starts",
+      "label": "DHW Pump Starts",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "#"
+    },
+    "4a3c": {
+      "key_name": "crank_heater_starts",
+      "label": "Crank Heater Starts",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "#"
+    },
+    "71a7": {
+      "key_name": "boiler_starts",
+      "label": "Boiler Starts",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "#"
+    },
+    "7160": {
+      "key_name": "boiler_flame_loss",
+      "label": "Boiler Flame Loss",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "#"
+    },
+    "6a53": {
+      "key_name": "boiler_runtime_ch",
+      "label": "Boiler Runtime \u2014 CH",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "hours"
+    },
+    "6a8d": {
+      "key_name": "boiler_runtime_dhw",
+      "label": "Boiler Runtime \u2014 DHW",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "hours"
+    },
+    "6a6c": {
+      "key_name": "boiler_runtime_aux",
+      "label": "Boiler Runtime \u2014 Auxiliary",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "hours"
+    },
+    "6a28": {
+      "key_name": "boiler_counter_aux_1",
+      "label": "Boiler Counter (Aux 1)",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "#"
+    },
+    "6a78": {
+      "key_name": "boiler_counter_aux_2",
+      "label": "Boiler Counter (Aux 2)",
+      "category": "counters",
+      "type": "int",
+      "factor": 1,
+      "unit": "#"
+    },
+    "7e51": {
+      "key_name": "operating_mode",
+      "label": "Operating Mode / Device Status",
+      "category": "status",
+      "type": "enum",
+      "factor": 1,
+      "unit": null,
+      "enum_values": {
+        "0": "OPENTHERM",
+        "15": "BOILER_EXT",
+        "24": "FROST",
+        "37": "CH_RF",
+        "85": "SENSORTEST",
+        "86": "COMMISSIONING",
+        "87": "CRANKHEATING",
+        "88": "COMMISSIONING_WAITING",
+        "102": "CH",
+        "103": "CH_WAIT",
+        "104": "DEFROSTING",
+        "105": "DEFROSTING_WAIT",
+        "106": "DEFROSTING_WAIT_FLOW",
+        "107": "CH_BLOCKED_BY_SGREADY",
+        "117": "STARTING_COOLING",
+        "118": "COOLING",
+        "119": "COOLING_WAIT",
+        "120": "COOLING_BLOCKED_BY_SGREADY",
+        "121": "COOLING_WAITING_FOR_FLOW",
+        "122": "COOLING_CONDENSE_PROTECTION",
+        "126": "STANDBY",
+        "127": "SWITCHED_OFF",
+        "153": "POSTRUN_BOILER",
+        "170": "SERVICE",
+        "171": "HEATPUMP_SELFTEST",
+        "189": "POSTRUN_COOLING",
+        "204": "DHW",
+        "205": "DHW_HRECO",
+        "206": "DHW_LEGIONELLA_PREVENTION",
+        "207": "DHW_WAIT",
+        "230": "STARTING_CH",
+        "231": "POSTRUN_CH",
+        "240": "BOILER_INT",
+        "255": "HEATUP"
+      }
+    },
+    "7e2c": {
+      "key_name": "commissioning_state",
+      "label": "System Commissioning State",
+      "category": "status",
+      "type": "enum",
+      "factor": 1,
+      "unit": null,
+      "enum_values": {
+        "88": "WAITING_COMMISSIONING",
+        "255": "NORMAL"
+      }
+    },
+    "77c3": {
+      "key_name": "control_flags",
+      "label": "Control Flags (Silent Mode)",
+      "category": "status",
+      "type": "bitmask",
+      "factor": 1,
+      "unit": null,
+      "bits": {
+        "0": "bLowLoadEnable",
+        "1": "bControlSupplyTemperature",
+        "2": "bProgressiveTempRequest",
+        "3": "bSilentModeActive",
+        "4": "bHeatpumpForceMaxPower",
+        "5": "bHeatpumpRegulateMaxPower",
+        "6": "bHeatWasAtMinimumFreq",
+        "7": "bCompressorWasOn"
+      }
+    },
+    "77d2": {
+      "key_name": "system_hardware_flags",
+      "label": "System Hardware Status",
+      "category": "status",
+      "type": "bitmask",
+      "factor": 1,
+      "unit": null,
+      "bits": {
+        "0": "dhwPumpOn",
+        "1": "chPumpOn",
+        "2": "pressureDetected",
+        "3": "systemFlowDetected",
+        "4": "dhwFlowDetected",
+        "5": "compressorRunning",
+        "6": "switched_on",
+        "7": "boiler_opentherm_connected",
+        "8": "boiled_requested",
+        "9": "thermostat_ot1_opentherm_connected",
+        "10": "thermostat_ot1_shortcircuit",
+        "11": "thermostat_ot2_opentherm_connected",
+        "12": "thermostat_ot2_shortcircuit",
+        "13": "commissioning",
+        "14": "gateway_connected"
+      }
+    },
+    "f9f2": {
+      "key_name": "heat_demand_flags",
+      "label": "Heat Demand & Bivalent Flags",
+      "category": "status",
+      "type": "bitmask",
+      "factor": 1,
+      "unit": null,
+      "bits": {
+        "0": "HeatpumpNotAllowed",
+        "1": "HPFailedBackupActive",
+        "2": "BoilerNeeded",
+        "3": "HPCopEfficiencyOkay",
+        "4": "InitialDelayDone",
+        "5": "StartWithBoilerImmediatly",
+        "6": "BackupReqPrev",
+        "7": "HeatpumpRequested",
+        "8": "BoilerRequested",
+        "9": "BoilerActualState",
+        "10": "BoilerOpenLoopControl",
+        "11": "BoilerFlameDetected",
+        "12": "BoilerFlameDurShort",
+        "13": "LowLoadDetected",
+        "14": "DefrostActive",
+        "15": "BlockHpClockProgram"
+      }
+    },
+    "47e0": {
+      "key_name": "firmware_version",
+      "label": "Firmware Version",
+      "category": "status",
+      "type": "string",
+      "factor": null,
+      "unit": null
+    },
+    "7940": {
+      "key_name": "notification_code",
+      "label": "Notification Code",
+      "category": "faults",
+      "type": "code",
+      "prefix": "n",
+      "factor": 1,
+      "unit": null
+    },
+    "7774": {
+      "key_name": "lockout_code",
+      "label": "Lockout / Fault Code",
+      "category": "faults",
+      "type": "code",
+      "prefix": "F",
+      "factor": 1,
+      "unit": null
+    },
+    "77de": {
+      "key_name": "subunit_fault_code",
+      "label": "Sub-Unit Fault Code (IDU / ODU / Boiler)",
+      "category": "faults",
+      "type": "int",
+      "factor": 1,
+      "unit": null
+    },
+    "8e00": {
+      "key_name": "boiler_lockout_code",
+      "label": "Boiler Lockout Code",
+      "category": "faults",
+      "type": "int",
+      "factor": 1,
+      "unit": null
+    },
+    "8ef9": {
+      "key_name": "boiler_error_flag_1",
+      "label": "Boiler Error / Status Flag 1",
+      "category": "faults",
+      "type": "int",
+      "factor": 1,
+      "unit": null
+    },
+    "8e37": {
+      "key_name": "boiler_error_flag_2",
+      "label": "Boiler Error / Status Flag 2",
+      "category": "faults",
+      "type": "int",
+      "factor": 1,
+      "unit": null
+    },
+    "8e18": {
+      "key_name": "boiler_error_flag_3",
+      "label": "Boiler Error / Status Flag 3",
+      "category": "faults",
+      "type": "int",
+      "factor": 1,
+      "unit": null
+    },
+    "6115": {
+      "key_name": "dhw_setpoint_temp",
+      "label": "DHW \u2014 Setpoint",
+      "category": "dhw",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "61ba": {
+      "key_name": "dhw_actual_temp",
+      "label": "DHW \u2014 Actual Temperature",
+      "category": "dhw",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "\u00b0C"
+    },
+    "61eb": {
+      "key_name": "dhw_soc_percent",
+      "label": "DHW \u2014 State of Charge (Available)",
+      "category": "dhw",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "%"
+    },
+    "610b": {
+      "key_name": "dhw_volume_liters",
+      "label": "DHW \u2014 Volume",
+      "category": "dhw",
+      "type": "int",
+      "factor": 1,
+      "unit": "liter"
+    },
+    "6101": {
+      "key_name": "dhw_used_liters",
+      "label": "DHW \u2014 Used",
+      "category": "dhw",
+      "type": "float",
+      "factor": 0.01,
+      "unit": "liter"
+    },
+    "6117": {
+      "key_name": "dhw_state",
+      "label": "DHW \u2014 State",
+      "category": "dhw",
+      "type": "enum",
+      "factor": 1,
+      "unit": null,
+      "enum_values": {
+        "0": "DHW_IDLE",
+        "1": "DHW_START",
+        "3": "DHW_ACTIVE",
+        "7": "DHW_SUSPENDED",
+        "8": "DHW_RECLAIM",
+        "9": "DHW_POSTRUN"
+      }
+    }
+  }
+}

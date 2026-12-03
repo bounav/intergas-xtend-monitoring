@@ -1,0 +1,24 @@
+#!/bin/bash
+wset -euo pipefail
+
+INTERFACE="$1"
+ACTION="$2"
+TARGET_UUID="@XTEND_CONNECTION_UUID@"
+
+if [ "$INTERFACE" != "wlan0" ] || [ "${CONNECTION_UUID:-}" != "$TARGET_UUID" ]; then
+    exit 0
+fi
+
+case "$ACTION" in
+    up)
+        /usr/sbin/ip -4 route replace 10.20.30.0/24 dev wlan0
+        /usr/bin/systemctl start wifi-poller.service
+        ;;
+    down|pre-down)
+        /usr/bin/systemctl stop wifi-poller.service
+        route=$(/usr/sbin/ip -4 route show 10.20.30.0/24 dev wlan0)
+        if [[ -n "$route" ]]; then
+            /usr/sbin/ip -4 route del 10.20.30.0/24 dev wlan0
+        fi
+        ;;
+esac

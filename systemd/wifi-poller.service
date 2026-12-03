@@ -1,0 +1,13 @@
+[Unit]
+Description=HTTP Poller for the Intergas Xtend heat pump
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/bin/xtend_poller.py
+Restart=always
+RestartSec=5
+User=@SERVICE_USER@
+
+[Install]
+WantedBy=multi-user.target
