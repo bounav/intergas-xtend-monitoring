@@ -88,6 +88,12 @@ pi@xtendpi:~ $ cat test.htm
 
 On the pi, the following should be done:
 
+Unless you installed the Rasperry Pi OS Lite, configure the pi to only boot into CLI mode (this should save a lot of RAM):
+
+1. Run sudo raspi-config.
+1. Go to System Options > Boot / Auto Login.
+1. Reboot.
+
 Install updates: `sudo apt update`
 
 Install vim: `sudo apt install -y vim`
