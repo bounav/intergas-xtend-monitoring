@@ -18,42 +18,7 @@ When the client disconnects or stops making HTTP requests the WLAN goes down.
 
 ## Stack
 
-An ePaper display HAT sits on top of the Pi and a PoE+USB hub with pogo pins is used underneath to make a nice and compact unit.
-The ePaper display will show a few select stats about the heatpump.
-The PoE+USB board will power the device and connect it to the LAN.
-The Pi will also connect via Wi-Fi to the WLAN hotspot created by Xtend's indoor unit.
-
-```mermaid
-flowchart TB
-    %% Top Layer: External Networks
-    subgraph Networks ["🌐 Network Connections"]
-        direction LR
-        LAN[("🏠 Home LAN<br/>(PoE Switch)")]
-        Heatpump["♨️ Heat Pump<br/>(Xtend Hotspot WLAN)"]
-    end
-
-    %% Bottom Layer: Hardware Stack
-    subgraph PiStack ["Hardware Stack"]
-        direction TB
-        PoE["🔌 Waveshare PoE/ETH/<br/>USB HUB HAT"]
-        Pi["🧠 Raspberry Pi Zero 2 W<br/>(Monitor & API Client)"]
-        ePaper["🖥️ Waveshare 2.13inch<br/>Touch e-Paper HAT"]
-        
-        PoE -- "5V Power &<br/>USB Ethernet" --> Pi
-        Pi -- "SPI / I2C<br/>(GPIO Header)" --> ePaper
-    end
-
-    %% Connections between Networks and Hardware
-    LAN <-- "Ethernet + 802.3af PoE<br/>(Power & SSH)" --> PoE
-    Heatpump <-- "Wi-Fi Client<br/>(Local API Queries)" --> Pi
-
-    %% Styling (Explicit dark text added for high contrast in Dark & Light themes)
-    style Networks fill:none,stroke:none
-    style PiStack fill:#f8f9fa,stroke:#333,stroke-width:2px,stroke-dasharray: 5 5,color:#111111
-    style Pi fill:#d4edda,stroke:#28a745,stroke-width:2px,color:#0b2e13
-    style PoE fill:#cce5ff,stroke:#004085,stroke-width:2px,color:#002752
-    style ePaper fill:#fff3cd,stroke:#856404,stroke-width:2px,color:#533f03
-```
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for the hardware stack and network topology.
 
 ## Pi Setup
 
@@ -206,8 +171,21 @@ Run `bash ./install.sh` again after changing the poller, field map, or service d
 
 ## Monitoring & Debugging
 
+### Poller
+
 To view live script output, run `journalctl -u wifi-poller.service -f`
 To check if the service is currently active: `systemctl status wifi-poller.service`
+
+### MQTT
+
+To check whether telemetry is being published to MQTT, run this on the Pi:
+
+```bash
+mosquitto_sub -h 127.0.0.1 -p 1883 -t 'xtend/telemetry' -v
+```
+
+Each received message is printed with its topic and JSON payload. Press `Ctrl+C` to stop listening. If no messages arrive, check that `wifi-poller.service` is active and review its logs with `journalctl -u wifi-poller.service -f`.
+
 
 --- 
 
@@ -216,8 +194,6 @@ To check if the service is currently active: `systemctl status wifi-poller.servi
 
 - Store values in a time series database (make sure the database will not run out of space, limit to up to 24 hours of data).
 - Display values on the ePaper display connected to GPIO.
-
-
 
 
 ---

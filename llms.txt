@@ -1,0 +1,25 @@
+# Intergas Xtend Monitoring
+
+> A Raspberry Pi project that polls telemetry from an Intergas Xtend heat pump over its temporary Wi-Fi hotspot and publishes the decoded values to a local MQTT broker.
+
+This repository deploys a Python poller and supporting NetworkManager and systemd configuration to a Raspberry Pi Zero 2 W. 
+The e-paper display and home-LAN web UI are project objectives, not functionality implemented by the current deployment.
+When modifying the poller, use the API reference and field map together. 
+Preserve the separation between fetching/decoding telemetry and MQTT consumers. 
+Do not assume the e-paper display or web UI exists unless new code adds it.
+
+## Project documentation
+
+- [README.md](README.md): Pi setup, deployment, monitoring, and troubleshooting.
+- [ARCHITECTURE.md](ARCHITECTURE.md): Hardware stack and network topology.
+- [AGENTS.md](AGENTS.md): Coding rules and hardware context for coding agents.
+- [api-reference.md](api-reference.md): Xtend API endpoints, polling protocol, fields, units, and value decoding.
+
+## Implementation and deployment
+
+- [xtend_poller.py](xtend_poller.py): Telemetry polling and MQTT publishing implementation.
+- [fields.json](fields.json): Field definitions used by the poller.
+- [install.sh](install.sh): Full and single-file deployment entry point.
+- [systemd/wifi-poller.service](systemd/wifi-poller.service): Poller systemd service.
+- [NetworkManager/99-wifi-poller](NetworkManager/99-wifi-poller): Wi-Fi connection dispatcher for starting/stopping the poller and managing the route.
+- [settings.example.env](settings.example.env): Safe template for the local Xtend connection UUID setting.
