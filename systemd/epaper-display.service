@@ -1,0 +1,17 @@
+[Unit]
+Description=Intergas Xtend ePaper dashboard
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/bin/epaper_dashboard.py
+WorkingDirectory=~
+Environment=GPIOZERO_PIN_FACTORY=lgpio
+EnvironmentFile=/etc/xtend/epaper.env
+Restart=always
+RestartSec=10
+User=@SERVICE_USER@
+SupplementaryGroups=gpio spi i2c
+
+[Install]
+WantedBy=multi-user.target

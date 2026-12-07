@@ -49,11 +49,12 @@ if [[ ("$DO_UPDATE" == "true" || "$DO_UPGRADE" == "true") && "$ONLY_FILE" != "al
     exit 2
 fi
 
-# Load and validate local deployment and MQTT settings.
+# Load and validate local deployment, MQTT, and ePaper settings.
 MQTT_REMOTE="false"
 MQTT_ENDPOINT="127.0.0.1:1883"
 MQTT_USERNAME=""
 MQTT_PASSWORD=""
+EPAPER_REFRESH_INTERVAL="30"
 SETTINGS_UUID=""
 declare -A SETTING_COUNTS=()
 
@@ -70,7 +71,7 @@ if [[ -f "$SETTINGS_FILE" ]]; then
         key="${line%%=*}"
         value="${line#*=}"
         case "$key" in
-            XTEND_CONNECTION_UUID|MQTT_REMOTE|MQTT_ENDPOINT|MQTT_USERNAME|MQTT_PASSWORD)
+            XTEND_CONNECTION_UUID|MQTT_REMOTE|MQTT_ENDPOINT|MQTT_USERNAME|MQTT_PASSWORD|EPAPER_REFRESH_INTERVAL)
                 SETTING_COUNTS["$key"]=$(( ${SETTING_COUNTS["$key"]:-0} + 1 ))
                 if ((SETTING_COUNTS["$key"] > 1)); then
                     printf 'Duplicate %s entry in %s.\n' "$key" "$SETTINGS_FILE" >&2
@@ -89,6 +90,7 @@ if [[ -f "$SETTINGS_FILE" ]]; then
             MQTT_ENDPOINT) MQTT_ENDPOINT="$value" ;;
             MQTT_USERNAME) MQTT_USERNAME="$value" ;;
             MQTT_PASSWORD) MQTT_PASSWORD="$value" ;;
+            EPAPER_REFRESH_INTERVAL) EPAPER_REFRESH_INTERVAL="$value" ;;
         esac
     done < "$SETTINGS_FILE"
 fi
@@ -99,6 +101,11 @@ fi
 
 if [[ "$MQTT_REMOTE" != "true" && "$MQTT_REMOTE" != "false" ]]; then
     printf 'MQTT_REMOTE in %s must be true or false.\n' "$SETTINGS_FILE" >&2
+    exit 1
+fi
+
+if [[ ! "$EPAPER_REFRESH_INTERVAL" =~ ^[0-9]+$ ]] || ((10#$EPAPER_REFRESH_INTERVAL < 1)); then
+    printf 'EPAPER_REFRESH_INTERVAL in %s must be a positive number of seconds.\n' "$SETTINGS_FILE" >&2
     exit 1
 fi
 
@@ -118,13 +125,22 @@ fi
 case "$ONLY_FILE" in
     all)
         SELECTED_FILES=(
+            "mqtt_config.py"
             "xtend_poller.py"
+            "epaper_dashboard.py"
             "fields.json"
             "systemd/wifi-poller.service"
+            "systemd/epaper-display.service"
             "NetworkManager/99-wifi-poller"
         )
         ;;
-    xtend_poller.py|fields.json|systemd/wifi-poller.service|NetworkManager/99-wifi-poller)
+    xtend_poller.py)
+        SELECTED_FILES=("mqtt_config.py" "xtend_poller.py")
+        ;;
+    epaper_dashboard.py)
+        SELECTED_FILES=("mqtt_config.py" "epaper_dashboard.py" "systemd/epaper-display.service")
+        ;;
+    mqtt_config.py|fields.json|systemd/wifi-poller.service|systemd/epaper-display.service|NetworkManager/99-wifi-poller)
         SELECTED_FILES=("$ONLY_FILE")
         ;;
     *)
@@ -203,9 +219,11 @@ MQTT_CONFIG_FILE="$(mktemp)"
 chmod 600 "$MQTT_CONFIG_FILE"
 printf 'MQTT_REMOTE=%s\nMQTT_ENDPOINT=%s\nMQTT_USERNAME=%s\nMQTT_PASSWORD=%s\n' \
     "$MQTT_REMOTE" "$MQTT_ENDPOINT" "$MQTT_USERNAME" "$MQTT_PASSWORD" > "$MQTT_CONFIG_FILE"
+EPAPER_CONFIG_FILE="$(mktemp)"
+printf 'EPAPER_REFRESH_INTERVAL=%s\n' "$EPAPER_REFRESH_INTERVAL" > "$EPAPER_CONFIG_FILE"
 
 cleanup() {
-    rm -f -- "$REMOTE_INSTALL_FILE" "$MQTT_CONFIG_FILE"
+    rm -f -- "$REMOTE_INSTALL_FILE" "$MQTT_CONFIG_FILE" "$EPAPER_CONFIG_FILE"
     if [[ -n "$DISPATCHER_FILE" ]]; then
         rm -f -- "$DISPATCHER_FILE"
     fi
@@ -248,7 +266,17 @@ if [[ "$deploy_file" == "all" ]]; then
     if [[ "$do_upgrade" == "true" ]]; then
         DEBIAN_FRONTEND=noninteractive apt-get upgrade -y
     fi
-    packages=(python3 python3-paho-mqtt python3-requests)
+    packages=(
+        python3
+        python3-gpiozero
+        python3-lgpio
+        python3-numpy
+        python3-paho-mqtt
+        python3-pil
+        python3-requests
+        python3-smbus
+        python3-spidev
+    )
     if [[ "$mqtt_remote" == "false" ]]; then
         packages+=(mosquitto mosquitto-clients)
     fi
@@ -259,6 +287,7 @@ fi
 install -d -o root -g root -m 755 /etc/xtend
 install -d -o root -g root -m 755 /etc/NetworkManager/dispatcher.d
 install -o "$service_user" -g root -m 600 "$stage/mqtt.env" /etc/xtend/mqtt.env
+install -o root -g root -m 644 "$stage/epaper.env" /etc/xtend/epaper.env
 
 install_service() {
     sed "s/@SERVICE_USER@/$service_user/g" "$stage/wifi-poller.service" \
@@ -267,21 +296,43 @@ install_service() {
         /etc/systemd/system/wifi-poller.service
 }
 
+install_epaper_service() {
+    sed "s/@SERVICE_USER@/$service_user/g" "$stage/epaper-display.service" \
+        > "$stage/epaper-display.service.installed"
+    install -o root -g root -m 644 "$stage/epaper-display.service.installed" \
+        /etc/systemd/system/epaper-display.service
+}
+
 # Install the selected project files.
 case "$deploy_file" in
     all)
+        install -o root -g root -m 644 "$stage/mqtt_config.py" /usr/local/bin/mqtt_config.py
         install -o root -g root -m 755 "$stage/xtend_poller.py" /usr/local/bin/xtend_poller.py
+        install -o root -g root -m 755 "$stage/epaper_dashboard.py" /usr/local/bin/epaper_dashboard.py
         install -o root -g root -m 644 "$stage/fields.json" /etc/xtend/fields.json
         install_service
+        install_epaper_service
         install -o root -g root -m 755 "$stage/99-wifi-poller" \
             /etc/NetworkManager/dispatcher.d/99-wifi-poller
         systemctl daemon-reload
+        systemctl enable epaper-display.service
         if [[ "$mqtt_remote" == "false" ]]; then
             systemctl enable --now mosquitto
         fi
         ;;
     xtend_poller.py)
+        install -o root -g root -m 644 "$stage/mqtt_config.py" /usr/local/bin/mqtt_config.py
         install -o root -g root -m 755 "$stage/xtend_poller.py" /usr/local/bin/xtend_poller.py
+        ;;
+    mqtt_config.py)
+        install -o root -g root -m 644 "$stage/mqtt_config.py" /usr/local/bin/mqtt_config.py
+        ;;
+    epaper_dashboard.py)
+        install -o root -g root -m 644 "$stage/mqtt_config.py" /usr/local/bin/mqtt_config.py
+        install -o root -g root -m 755 "$stage/epaper_dashboard.py" /usr/local/bin/epaper_dashboard.py
+        install_epaper_service
+        systemctl daemon-reload
+        systemctl enable epaper-display.service
         ;;
     fields.json)
         install -o root -g root -m 644 "$stage/fields.json" /etc/xtend/fields.json
@@ -289,6 +340,11 @@ case "$deploy_file" in
     systemd/wifi-poller.service)
         install_service
         systemctl daemon-reload
+        ;;
+    systemd/epaper-display.service)
+        install_epaper_service
+        systemctl daemon-reload
+        systemctl enable epaper-display.service
         ;;
     NetworkManager/99-wifi-poller)
         install -o root -g root -m 755 "$stage/99-wifi-poller" \
@@ -307,6 +363,13 @@ else
     systemctl stop wifi-poller.service
 fi
 
+if [[ "$deploy_file" == "all" || "$deploy_file" == "epaper_dashboard.py" || \
+    "$deploy_file" == "systemd/epaper-display.service" || "$deploy_file" == "mqtt_config.py" ]]; then
+    systemctl restart epaper-display.service
+elif [[ "$deploy_file" == "xtend_poller.py" && -f /etc/systemd/system/epaper-display.service ]]; then
+    systemctl restart epaper-display.service
+fi
+
 printf 'Deployment of %s complete.\n' "$deploy_file"
 REMOTE
 
@@ -322,6 +385,7 @@ for file in "${SELECTED_FILES[@]}"; do
     esac
 done
 scp "$MQTT_CONFIG_FILE" "$HOST:$REMOTE_STAGE/mqtt.env"
+scp "$EPAPER_CONFIG_FILE" "$HOST:$REMOTE_STAGE/epaper.env"
 scp "$REMOTE_INSTALL_FILE" "$HOST:$REMOTE_STAGE/install-remote.sh"
 
 printf 'Deploying %s to %s for Xtend connection %s (MQTT_REMOTE=%s; sudo may prompt)...\n' \

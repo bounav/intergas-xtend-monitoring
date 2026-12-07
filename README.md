@@ -48,6 +48,10 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for the hardware stack and network topo
 1. Turn on Pi. 
     - Power it via PoE
     - Powering via USB seems a bit finicky, if the ETH + USB hub doesn't seem to initialise, try powering it from the USB+PoE board, or the 1st USB micro socket on the Pi itself. After a few attemps it seems to work.
+1. Enable SPI and I2C for the ePaper display:
+    - Run `sudo raspi-config`.
+    - Go to **Interface Options** and enable **SPI** and **I2C**.
+    - Reboot if prompted.
 1. Recommended: configure your default SSH key for the SSH client in `~/.ssh/config`.
 1. Optional: `ping pixtend.local` and make note of the IP address of your device.
 1. SSH into the device: `ssh pi@xtendpi.local` (or `ssh xtendpi` if you set an entry in `~/.ssh/config`)
@@ -153,7 +157,7 @@ MQTT_USERNAME=xtend-poller
 MQTT_PASSWORD=replace-with-your-password
 ```
 
-`MQTT_ENDPOINT` is a hostname or IP address followed by `:` and the port. Leave the username and password blank if the broker does not require authentication. Do not wrap values in quotes. The installer stores the MQTT settings on the Pi in a file readable only by the poller service account and root.
+`MQTT_ENDPOINT` is a hostname or IP address followed by `:` and the port. Leave the username and password blank if the broker does not require authentication. Do not wrap values in quotes. The installer stores the MQTT settings on the Pi in a file readable only by the poller and ePaper service account and root.
 
 Then, from the project directory, run:
 
@@ -178,8 +182,16 @@ bash ./install.sh --upgrade
 `--upgrade` also runs `apt-get update` first. Both flags apply to full deployments only; `--only` deployments skip APT operations. Without either flag, the installer installs the required packages using the Pi's existing APT package lists. If APT cannot locate a package or its lists are stale, rerun with `--update`.
 
 The script connects using `ssh xtendpi` and installs _Python_ and the required _Python packages_.
-It also copies the _poller_, [field map](./fields.json), _systemd unit_, and _NetworkManager dispatcher_ to their required locations.
-With `MQTT_REMOTE=false`, it also installs and enables the local Mosquitto broker and client tools. With `MQTT_REMOTE=true`, it skips installing/enabling the local broker and configures the poller to use the remote endpoint. The Python MQTT client library is installed in either mode because the poller needs it to publish. The installer does not enable the poller at boot. Instead, NetworkManager adds the route to `10.20.30.0/24` and starts the poller when the configured Xtend Wi-Fi connection comes up. It stops the poller and removes that route when the connection goes down. The route is installed with `ip route replace`, so rerunning the installer or reconnecting Wi-Fi does not create duplicates.
+It also copies the _poller_, [field map](./fields.json), _ePaper dashboard_, _systemd units_, and _NetworkManager dispatcher_ to their required locations.
+With `MQTT_REMOTE=false`, it also installs and enables the local Mosquitto broker and client tools. With `MQTT_REMOTE=true`, it skips installing/enabling the local broker and configures the poller to use the remote endpoint. The Python MQTT client library is installed in either mode because the poller publishes telemetry and the ePaper dashboard subscribes to it. The installer does not enable the poller at boot. Instead, NetworkManager adds the route to `10.20.30.0/24` and starts the poller when the configured Xtend Wi-Fi connection comes up. It stops the poller and removes that route when the connection goes down. The route is installed with `ip route replace`, so rerunning the installer or reconnecting Wi-Fi does not create duplicates.
+
+The ePaper dashboard service is enabled at boot and runs independently of the Xtend Wi-Fi connection. Before the first full deployment, clone Waveshare's Touch e-Paper HAT driver into the SSH user's home directory:
+
+```bash
+git clone https://github.com/waveshareteam/Touch_e-Paper_HAT.git ~/Touch_e-Paper_HAT
+```
+
+The installer installs the driver's system Python packages. Configure `EPAPER_REFRESH_INTERVAL` in `settings.env` in seconds (default: `30`); for example, use `5` while debugging and a longer interval in normal use. Missing telemetry values appear as `-`. The display shows Ethernet (`eth0`) and Wi-Fi (`wlan0`) interface states, and performs a full refresh every 50 partial updates to limit ghosting.
 
 The installer reads `XTEND_CONNECTION_UUID` from `settings.env`. If you omit that file, it identifies the saved Wi-Fi connection by looking for `Xtend` in its NetworkManager connection name. You can also pass a UUID explicitly:
 
@@ -191,18 +203,24 @@ After the initial full installation, deploy just one changed file with `--only`:
 
 ```bash
 bash ./install.sh --only xtend_poller.py
+bash ./install.sh --only epaper_dashboard.py
 bash ./install.sh --only fields.json
 bash ./install.sh --only systemd/wifi-poller.service
+bash ./install.sh --only systemd/epaper-display.service
 bash ./install.sh --only NetworkManager/99-wifi-poller
 ```
 
-The file name is relative to the project directory. Single-file deployments skip package installation but still update the MQTT settings from `settings.env`; run the full installer first. The poller is restarted if the Xtend Wi-Fi connection is active.
+The file name is relative to the project directory. Single-file deployments skip package installation but still update the MQTT and ePaper settings from `settings.env`; run the full installer first. Deploying the ePaper script also deploys its MQTT helper and systemd unit, then starts the dashboard service. The poller is restarted if the Xtend Wi-Fi connection is active.
 
 The SSH user must have permission to run `sudo`; the script may prompt for its password.
 
-Run `bash ./install.sh` again after changing the poller, field map, or service definitions. The active poller is restarted if the Xtend Wi-Fi connection is currently up; otherwise, the service stays stopped until NetworkManager brings that connection up.
+Run `bash ./install.sh` again after changing the poller, field map, ePaper dashboard, or service definitions. The active poller is restarted if the Xtend Wi-Fi connection is currently up; otherwise, the service stays stopped until NetworkManager brings that connection up. The ePaper dashboard is restarted independently of Wi-Fi.
 
 ## Monitoring & Debugging
+
+### ePaper display
+
+To check the dashboard service or view its logs, run `systemctl status epaper-display.service` or `journalctl -u epaper-display.service -f`.
 
 ### Poller
 
@@ -232,6 +250,10 @@ An importable live dashboard flow is provided in [node-red/xtend-dashboard.json]
 
 The page groups readings into **Power & efficiency**, **Temperatures**, and **Heating circuit**. Power and efficiency includes a one-hour line chart for heat-pump electrical power, thermal output, and COP; power and COP use separate axes so their different scales remain readable. The temperatures group shows the room setpoint first and outside temperature last. The heating-circuit group shows setpoint, supply, return, derived ΔT, and flow. ΔT is calculated as supply temperature minus return temperature. Chart history is kept in Node-RED memory for one hour and is not persisted across restarts. `N/A` means that field is absent or unavailable in the latest payload.
 
+## ePaper dashboard
+
+[`epaper_dashboard.py`](./epaper_dashboard.py) displays an upright landscape dashboard from the existing `xtend/telemetry` MQTT topic. The last telemetry timestamp is displayed vertically on the right; `eth0` and `wlan0` status and the heat-pump mode appear in the header. The main area shows heat-pump power/COP values, room and outside temperatures, and heating-circuit water setpoint, supply, return, delta, and flow. It displays `-` for unavailable or not-yet-received telemetry. The existing MQTT configuration (including optional remote-broker settings) is reused, and the project installer installs the driver's system Python packages without adding a separate PyPI dependency.
+
 
 --- 
 
@@ -239,9 +261,6 @@ The page groups readings into **Power & efficiency**, **Temperatures**, and **He
 # TODO: 
 
 - Store values in a time series database (make sure the database will not run out of space, limit to up to 24 hours of data).
-- Display values on the ePaper display connected to GPIO.
-
-
 ---
 
 # Troubleshooting

@@ -24,19 +24,21 @@ flowchart TB
     subgraph PiStack ["Hardware Stack"]
         direction TB
         PoE["🔌 Waveshare PoE/ETH/<br/>USB HUB HAT"]
-        Pi["🧠 Raspberry Pi Zero 2 W<br/>(Xtend poller & MQTT publisher)"]
+        Pi["🧠 Raspberry Pi Zero 2 W<br/>(Xtend poller, MQTT publisher & ePaper dashboard)"]
         LocalMQTT[("Local Mosquitto<br/>(default broker)")]
         ePaper["🖥️ Waveshare 2.13inch<br/>Touch e-Paper HAT"]
 
         PoE -- "5V Power &<br/>USB Ethernet" --> Pi
         Pi -- "SPI / I2C<br/>(GPIO Header)" --> ePaper
         Pi -- "MQTT_REMOTE=false<br/>(default)" --> LocalMQTT
+        LocalMQTT -- "Subscribe: xtend/telemetry<br/>(ePaper dashboard)" --> Pi
     end
 
     %% Connections between Networks and Hardware
     LAN <-- "Ethernet + 802.3af PoE<br/>(Power & SSH)" --> PoE
     Heatpump <-- "Wi-Fi Client<br/>(Local API Queries)" --> Pi
     Pi -. "MQTT_REMOTE=true" .-> RemoteMQTT
+    RemoteMQTT -. "Subscribe: xtend/telemetry<br/>(ePaper dashboard)" .-> Pi
     LocalMQTT -- "Subscribe: xtend/telemetry" --> NodeRED
     RemoteMQTT -- "Subscribe: xtend/telemetry" --> NodeRED
 
@@ -60,7 +62,9 @@ The poller publishes each decoded payload as JSON to one configured MQTT broker:
 - Topic: `xtend/telemetry`
 - QoS: `0`
 
-The poller publishes directly to the selected broker; it does not bridge between local and remote brokers. Other services can subscribe to `xtend/telemetry` independently.
+The poller publishes directly to the selected broker; it does not bridge between local and remote brokers. The ePaper dashboard and other services can subscribe to `xtend/telemetry` independently.
+
+The ePaper dashboard runs as a systemd service at boot, independently of Xtend Wi-Fi availability. It shows interface state and `-` placeholders until telemetry arrives. `EPAPER_REFRESH_INTERVAL` in `settings.env` controls the display update interval.
 
 ## Optional Node-RED dashboard
 
