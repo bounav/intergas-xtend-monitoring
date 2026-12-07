@@ -254,6 +254,10 @@ The page groups readings into **Power & efficiency**, **Temperatures**, and **He
 
 [`epaper_dashboard.py`](./epaper_dashboard.py) displays an upright landscape dashboard from the existing `xtend/telemetry` MQTT topic. The last telemetry timestamp is displayed vertically on the right; `eth0` and `wlan0` status and the heat-pump mode appear in the header. The main area shows heat-pump power/COP values, room and outside temperatures, and heating-circuit water setpoint, supply, return, delta, and flow. It displays `-` for unavailable or not-yet-received telemetry. The existing MQTT configuration (including optional remote-broker settings) is reused, and the project installer installs the driver's system Python packages without adding a separate PyPI dependency.
 
+<img src="./epaper-dashboard-preview.png" alt="Sample ePaper dashboard preview at 250 by 122 pixels" width="500">
+
+The preview uses sample telemetry and shows both network interfaces as up.
+
 # Troubleshooting
 
 USB hub not active sometimes after boot. There seems to be race condition preventing from either getting the Pi to have en0 available from the USB hub.
