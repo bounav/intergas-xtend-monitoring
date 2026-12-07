@@ -7,6 +7,7 @@ ONLY_FILE="all"
 DO_UPDATE="false"
 DO_UPGRADE="false"
 
+# Parse command-line options.
 usage() {
     printf 'Usage: %s [--only FILE] [--update] [--upgrade] [ssh-host [xtend-connection-uuid]]\n' "$0" >&2
 }
@@ -48,6 +49,7 @@ if [[ ("$DO_UPDATE" == "true" || "$DO_UPGRADE" == "true") && "$ONLY_FILE" != "al
     exit 2
 fi
 
+# Load and validate local deployment and MQTT settings.
 MQTT_REMOTE="false"
 MQTT_ENDPOINT="127.0.0.1:1883"
 MQTT_USERNAME=""
@@ -112,6 +114,7 @@ if [[ "$MQTT_REMOTE" == "true" ]]; then
     fi
 fi
 
+# Select deployment files and check local prerequisites.
 case "$ONLY_FILE" in
     all)
         SELECTED_FILES=(
@@ -146,6 +149,7 @@ for file in "${SELECTED_FILES[@]}"; do
     fi
 done
 
+# Resolve and validate the target Xtend Wi-Fi connection.
 if [[ -z "$TARGET_UUID" ]]; then
     if ! TARGET_UUID="$(ssh "$HOST" 'bash -s' <<'REMOTE'
 set -eu
@@ -191,6 +195,7 @@ if [[ ! "$SERVICE_USER" =~ ^[a-zA-Z_][a-zA-Z0-9_-]*\$?$ ]]; then
     exit 1
 fi
 
+# Prepare temporary deployment files and cleanup.
 REMOTE_STAGE=""
 DISPATCHER_FILE=""
 REMOTE_INSTALL_FILE="$(mktemp)"
@@ -222,6 +227,7 @@ if [[ "$ONLY_FILE" == "all" || "$ONLY_FILE" == "NetworkManager/99-wifi-poller" ]
         "$SCRIPT_DIR/NetworkManager/99-wifi-poller" > "$DISPATCHER_FILE"
 fi
 
+# Build the remote installer script.
 cat > "$REMOTE_INSTALL_FILE" <<'REMOTE'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -234,6 +240,7 @@ mqtt_remote="$5"
 do_upgrade="$6"
 do_update="$7"
 
+# Install packages for full deployments.
 if [[ "$deploy_file" == "all" ]]; then
     if [[ "$do_update" == "true" || "$do_upgrade" == "true" ]]; then
         apt-get update
@@ -248,6 +255,7 @@ if [[ "$deploy_file" == "all" ]]; then
     DEBIAN_FRONTEND=noninteractive apt-get install -y "${packages[@]}"
 fi
 
+# Install protected runtime configuration.
 install -d -o root -g root -m 755 /etc/xtend
 install -d -o root -g root -m 755 /etc/NetworkManager/dispatcher.d
 install -o "$service_user" -g root -m 600 "$stage/mqtt.env" /etc/xtend/mqtt.env
@@ -259,6 +267,7 @@ install_service() {
         /etc/systemd/system/wifi-poller.service
 }
 
+# Install the selected project files.
 case "$deploy_file" in
     all)
         install -o root -g root -m 755 "$stage/xtend_poller.py" /usr/local/bin/xtend_poller.py
@@ -301,6 +310,7 @@ fi
 printf 'Deployment of %s complete.\n' "$deploy_file"
 REMOTE
 
+# Copy deployment artifacts to the Pi and run the remote installer.
 for file in "${SELECTED_FILES[@]}"; do
     case "$file" in
         NetworkManager/99-wifi-poller)
