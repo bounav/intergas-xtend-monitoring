@@ -219,6 +219,19 @@ mosquitto_sub -h 127.0.0.1 -p 1883 -t 'xtend/telemetry' -v
 
 This command applies when `MQTT_REMOTE=false`. With a remote broker, subscribe using your MQTT client's connection details and the configured endpoint. Each received message is printed with its topic and JSON payload. Press `Ctrl+C` to stop listening. If no messages arrive, check that `wifi-poller.service` is active and review its logs with `journalctl -u wifi-poller.service -f`.
 
+## Node-RED dashboard
+
+An importable live dashboard flow is provided in [node-red/xtend-dashboard.json](./node-red/xtend-dashboard.json). It uses the maintained FlowFuse Dashboard 2 package (`@flowfuse/node-red-dashboard`) and subscribes to `xtend/telemetry`.
+
+1. Install Node-RED and the `@flowfuse/node-red-dashboard` package on the device that will host the dashboard.
+2. In the Node-RED editor, use **Menu > Import** and select `node-red/xtend-dashboard.json`.
+3. We're assuming Node-RED and remote MQTT server run on the same device with the default local broker, deploy the imported flow as-is. Otherwise, edit the flow's MQTT broker configuration to point to the broker used by the poller, including credentials if required.
+4. Open `http://<node-red-host>:1880/dashboard/heat-pump`.
+
+<img src="./node-red/node-red-dashboard@2x.png" alt="Xtend heat pump Node-RED dashboard" width="608">
+
+The page groups readings into **Power & efficiency**, **Temperatures**, and **Heating circuit**. Power and efficiency includes a one-hour line chart for heat-pump electrical power, thermal output, and COP; power and COP use separate axes so their different scales remain readable. The temperatures group shows the room setpoint first and outside temperature last. The heating-circuit group shows setpoint, supply, return, derived ΔT, and flow. ΔT is calculated as supply temperature minus return temperature. Chart history is kept in Node-RED memory for one hour and is not persisted across restarts. `N/A` means that field is absent or unavailable in the latest payload.
+
 
 --- 
 

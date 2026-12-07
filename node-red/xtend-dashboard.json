@@ -1,0 +1,315 @@
+[
+  {
+    "id": "b02c4999119b78c0",
+    "type": "tab",
+    "label": "Xtend dashboard",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "3cb239e2e8a81092",
+    "type": "mqtt-broker",
+    "name": "Local Mosquitto",
+    "broker": "127.0.0.1",
+    "port": "1883",
+    "clientid": "xtend-node-red-dashboard",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "cc6ed30f94b66762",
+    "type": "ui-base",
+    "name": "Xtend Dashboard",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default",
+    "showReconnectNotification": true,
+    "notificationDisplayTime": 1,
+    "showDisconnectNotification": true,
+    "allowInstall": true
+  },
+  {
+    "id": "f695b18b12e3d14a",
+    "type": "ui-theme",
+    "name": "Xtend theme",
+    "colors": {
+      "surface": "#ffffff",
+      "primary": "#1976d2",
+      "bgPage": "#f2f5f8",
+      "groupBg": "#ffffff",
+      "groupOutline": "#d9e0e7"
+    },
+    "sizes": {
+      "pagePadding": "16px",
+      "groupGap": "16px",
+      "groupBorderRadius": "12px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "034cefa286898c00",
+    "type": "ui-page",
+    "name": "Heat pump",
+    "ui": "cc6ed30f94b66762",
+    "path": "/heat-pump",
+    "icon": "home",
+    "layout": "grid",
+    "theme": "f695b18b12e3d14a",
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "a9b5b7a09b038b3e",
+    "type": "ui-group",
+    "name": "Power & efficiency",
+    "page": "034cefa286898c00",
+    "width": "12",
+    "height": "1",
+    "order": 1,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ef61c18d7390b44a",
+    "type": "ui-group",
+    "name": "Temperatures",
+    "page": "034cefa286898c00",
+    "width": "12",
+    "height": "1",
+    "order": 2,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "2a774d74be02d5f1",
+    "type": "ui-group",
+    "name": "Heating circuit",
+    "page": "034cefa286898c00",
+    "width": "12",
+    "height": "1",
+    "order": 3,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "784ff03ddc572f53",
+    "type": "mqtt in",
+    "z": "b02c4999119b78c0",
+    "name": "Xtend telemetry",
+    "topic": "xtend/telemetry",
+    "qos": "0",
+    "datatype": "utf8",
+    "broker": "3cb239e2e8a81092",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 120,
+    "wires": [
+      [
+        "55d96e8f3282fcf5"
+      ]
+    ]
+  },
+  {
+    "id": "55d96e8f3282fcf5",
+    "type": "json",
+    "z": "b02c4999119b78c0",
+    "name": "Parse telemetry JSON",
+    "property": "payload",
+    "action": "",
+    "pretty": false,
+    "x": 370,
+    "y": 120,
+    "wires": [
+      [
+        "932a8b5a40b44634",
+        "1111bf83b318843b",
+        "c8ba62ff3cb7e1a2",
+        "b921820186d4f23d"
+      ]
+    ]
+  },
+  {
+    "id": "932a8b5a40b44634",
+    "type": "ui-template",
+    "z": "b02c4999119b78c0",
+    "group": "a9b5b7a09b038b3e",
+    "name": "Power and efficiency readings",
+    "order": 1,
+    "width": "12",
+    "height": "3",
+    "format": "<template>\n  <main class=\"xtend-dashboard\" v-if=\"msg && msg.payload\">\n    <header class=\"dashboard-heading\">\n      <div class=\"mode-display\">\n        <span class=\"mode-label\">Heat pump mode</span>\n        <strong>{{ msg.payload.hp_working_mode ?? 'Status unavailable' }}</strong>\n      </div>\n      <span class=\"updated-at\">Updated {{ new Date(Number(msg.payload.timestamp) * 1000).toLocaleTimeString() }}</span>\n    </header>\n    <section class=\"reading-grid\">\n      <article class=\"reading-card power-card\">\n        <span class=\"reading-label\">Heat pump power</span>\n        <strong>{{ msg.payload.hp_electric_power ?? 'N/A' }}<small> W</small></strong>\n      </article>\n      <article class=\"reading-card\">\n        <span class=\"reading-label\">Thermal output</span>\n        <strong>{{ msg.payload.hp_thermal_power ?? 'N/A' }}<small> W</small></strong>\n      </article>\n      <article class=\"reading-card\">\n        <span class=\"reading-label\">Instant COP</span>\n        <strong>{{ msg.payload.cop_instant ?? 'N/A' }}</strong>\n      </article>\n    </section>\n  </main>\n  <main class=\"xtend-dashboard waiting\" v-else>\n    Waiting for telemetry from <code>xtend/telemetry</code>...\n  </main>\n</template>\n\n<style>\n.xtend-dashboard { color: #17212b; padding: 8px; }\n.dashboard-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 12px; }\n.mode-display { display: flex; flex-direction: column; gap: 2px; }\n.mode-label { color: #64748b; font-size: 0.78rem; }\n.mode-display strong { color: #145da0; font-size: 0.95rem; font-weight: 650; }\n.reading-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }\n.reading-card { background: #fff; border: 1px solid #e1e7ee; border-radius: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 82px; justify-content: center; padding: 14px; }\n.power-card { border-color: #9ac7f2; box-shadow: inset 0 3px #1976d2; }\n.reading-label { color: #64748b; font-size: 0.82rem; }\n.reading-card strong { font-size: 1.45rem; font-weight: 650; }\n.reading-card small { color: #64748b; font-size: 0.8rem; font-weight: 500; }\n.updated-at { color: #64748b; font-size: 0.78rem; }\n.waiting { color: #64748b; padding: 24px; }\n@media (max-width: 520px) {\n  .reading-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n  .reading-card { min-height: 70px; padding: 12px; }\n  .reading-card strong { font-size: 1.2rem; }\n}\n</style>",
+    "storeOutMessages": true,
+    "fwdInMessages": true,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 620,
+    "y": 120,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "1111bf83b318843b",
+    "type": "ui-template",
+    "z": "b02c4999119b78c0",
+    "group": "ef61c18d7390b44a",
+    "name": "Room and outside temperatures",
+    "order": 1,
+    "width": "12",
+    "height": "3",
+    "format": "<template>\n  <main class=\"xtend-dashboard\" v-if=\"msg && msg.payload\">\n    <section class=\"reading-grid\">\n      <article class=\"reading-card\">\n        <span class=\"reading-label\">Room setpoint</span>\n        <strong>{{ msg.payload.room_temp_setpoint ?? 'N/A' }}<small> °C</small></strong>\n      </article>\n      <article class=\"reading-card\">\n        <span class=\"reading-label\">Room temperature</span>\n        <strong>{{ msg.payload.room_temp_actual ?? 'N/A' }}<small> °C</small></strong>\n      </article>\n      <article class=\"reading-card\">\n        <span class=\"reading-label\">Outside temperature</span>\n        <strong class=\"outside-reading\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"M17.5 19H9a7 7 0 1 1 6.7-9H17a4.5 4.5 0 1 1 .5 9Z\" /></svg>{{ msg.payload.outside_temp_filtered ?? 'N/A' }}<small> °C</small></strong>\n      </article>\n    </section>\n  </main>\n  <main class=\"xtend-dashboard waiting\" v-else>\n    Waiting for telemetry from <code>xtend/telemetry</code>...\n  </main>\n</template>\n\n<style>\n.xtend-dashboard { color: #17212b; padding: 8px; }\n.reading-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }\n.reading-card { background: #fff; border: 1px solid #e1e7ee; border-radius: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 82px; justify-content: center; padding: 14px; }\n.reading-label { color: #64748b; font-size: 0.82rem; }\n.reading-card strong { font-size: 1.45rem; font-weight: 650; }\n.reading-card small { color: #64748b; font-size: 0.8rem; font-weight: 500; }\n.outside-reading { align-items: center; display: flex; gap: 7px; }\n.outside-reading svg { flex: none; height: 22px; stroke: currentColor; stroke-width: 1.75; fill: none; width: 22px; }\n.waiting { color: #64748b; padding: 24px; }\n@media (max-width: 520px) {\n  .reading-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n  .reading-card { min-height: 70px; padding: 12px; }\n  .reading-card strong { font-size: 1.2rem; }\n}\n</style>",
+    "storeOutMessages": true,
+    "fwdInMessages": true,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 620,
+    "y": 180,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "c8ba62ff3cb7e1a2",
+    "type": "ui-template",
+    "z": "b02c4999119b78c0",
+    "group": "2a774d74be02d5f1",
+    "name": "Heating circuit readings",
+    "order": 1,
+    "width": "12",
+    "height": "3",
+    "format": "<template>\n  <main class=\"xtend-dashboard\" v-if=\"msg && msg.payload\">\n    <section class=\"reading-grid\">\n      <article class=\"reading-card\">\n        <span class=\"reading-label\">Water setpoint</span>\n        <strong>{{ msg.payload.ch_water_setpoint_temp ?? 'N/A' }}<small> °C</small></strong>\n      </article>\n      <article class=\"reading-card\">\n        <span class=\"reading-label\">Water supply</span>\n        <strong>{{ msg.payload.ch_water_supply_temp ?? 'N/A' }}<small> °C</small></strong>\n      </article>\n      <article class=\"reading-card\">\n        <span class=\"reading-label\">Water return</span>\n        <strong>{{ msg.payload.ch_water_return_temp ?? 'N/A' }}<small> °C</small></strong>\n      </article>\n      <article class=\"reading-card\">\n        <span class=\"reading-label\">Water ΔT</span>\n        <strong>{{ msg.payload.ch_water_supply_temp != null && msg.payload.ch_water_return_temp != null ? (msg.payload.ch_water_supply_temp - msg.payload.ch_water_return_temp).toFixed(2) : 'N/A' }}<small> °C</small></strong>\n      </article>\n      <article class=\"reading-card\">\n        <span class=\"reading-label\">Water flow</span>\n        <strong>{{ msg.payload.ch_water_flow ?? 'N/A' }}<small> L/min</small></strong>\n      </article>\n    </section>\n  </main>\n  <main class=\"xtend-dashboard waiting\" v-else>\n    Waiting for telemetry from <code>xtend/telemetry</code>...\n  </main>\n</template>\n\n<style>\n.xtend-dashboard { color: #17212b; padding: 8px; }\n.reading-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }\n.reading-card { background: #fff; border: 1px solid #e1e7ee; border-radius: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 82px; justify-content: center; padding: 14px; }\n.reading-label { color: #64748b; font-size: 0.82rem; }\n.reading-card strong { font-size: 1.45rem; font-weight: 650; }\n.reading-card small { color: #64748b; font-size: 0.8rem; font-weight: 500; }\n.waiting { color: #64748b; padding: 24px; }\n@media (max-width: 520px) {\n  .reading-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n  .reading-card { min-height: 70px; padding: 12px; }\n  .reading-card strong { font-size: 1.2rem; }\n}\n</style>",
+    "storeOutMessages": true,
+    "fwdInMessages": true,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 620,
+    "y": 240,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "b921820186d4f23d",
+    "type": "function",
+    "z": "b02c4999119b78c0",
+    "name": "Set graph axes",
+    "func": "const data = msg.payload;\nconst chartOptions = {\n    grid: { right: 64 },\n    yAxis: [\n        { type: 'value', name: 'Power (W)', position: 'left', scale: true },\n        { type: 'value', name: 'COP', position: 'right', scale: true, splitLine: { show: false } }\n    ],\n    series: [\n        { name: 'Heat pump power (W)', yAxisIndex: 0 },\n        { name: 'Thermal output (W)', yAxisIndex: 0 },\n        { name: 'Instant COP', yAxisIndex: 1 }\n    ]\n};\n\nfunction point(topic, value) {\n    return {\n        topic,\n        payload: value,\n        ui_update: { chartOptions }\n    };\n}\n\nreturn [\n    point('Heat pump power (W)', data.hp_electric_power),\n    point('Thermal output (W)', data.hp_thermal_power),\n    point('Instant COP', data.cop_instant)\n];",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 300,
+    "wires": [
+      [
+        "a100652327f3228b"
+      ],
+      [
+        "a100652327f3228b"
+      ],
+      [
+        "a100652327f3228b"
+      ]
+    ]
+  },
+  {
+    "id": "a100652327f3228b",
+    "type": "ui-chart",
+    "z": "b02c4999119b78c0",
+    "group": "a9b5b7a09b038b3e",
+    "name": "Power and COP history",
+    "label": "Last hour",
+    "order": 2,
+    "chartType": "line",
+    "category": "topic",
+    "categoryType": "msg",
+    "xAxisLabel": "",
+    "xAxisProperty": "",
+    "xAxisPropertyType": "timestamp",
+    "xAxisType": "time",
+    "xAxisFormat": "",
+    "xAxisFormatType": "auto",
+    "xmin": "",
+    "xmax": "",
+    "yAxisLabel": "",
+    "yAxisProperty": "payload",
+    "yAxisPropertyType": "msg",
+    "ymin": "",
+    "ymax": "",
+    "action": "append",
+    "stackSeries": false,
+    "pointShape": "circle",
+    "pointRadius": 2,
+    "showLegend": true,
+    "removeOlder": 1,
+    "removeOlderUnit": "3600",
+    "removeOlderPoints": "",
+    "colors": [
+      "#1976d2",
+      "#ef6c00",
+      "#2e7d32"
+    ],
+    "textColor": [
+      "#666666"
+    ],
+    "textColorDefault": true,
+    "gridColor": [
+      "#e5e5e5"
+    ],
+    "gridColorDefault": true,
+    "width": "12",
+    "height": "8",
+    "className": "",
+    "interpolation": "linear",
+    "x": 640,
+    "y": 300,
+    "wires": [
+      []
+    ]
+  }
+]
