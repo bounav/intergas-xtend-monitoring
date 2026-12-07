@@ -144,15 +144,42 @@ In `settings.env`, replace the example UUID with the Xtend connection UUID for `
 ssh xtendpi 'nmcli -g GENERAL.CON-UUID device show wlan0'
 ```
 
-`settings.env` is ignored by Git; keep the example template unchanged. Then, from the project directory, run:
+`settings.env` is ignored by Git; keep the example template unchanged. By default, `MQTT_REMOTE=false` uses a Mosquitto broker installed on the Pi. To use another broker, set `MQTT_REMOTE=true` and configure its endpoint and optional credentials:
+
+```dotenv
+MQTT_REMOTE=true
+MQTT_ENDPOINT=192.168.10.20:1883
+MQTT_USERNAME=xtend-poller
+MQTT_PASSWORD=replace-with-your-password
+```
+
+`MQTT_ENDPOINT` is a hostname or IP address followed by `:` and the port. Leave the username and password blank if the broker does not require authentication. Do not wrap values in quotes. The installer stores the MQTT settings on the Pi in a file readable only by the poller service account and root.
+
+Then, from the project directory, run:
 
 ```bash
 bash ./install.sh
 ```
 
-The script connects using `ssh xtendpi`, installs _Python_, _Mosquitto_ and the required _Python packages_.
+For a first-time installation, you may want to refresh package lists and upgrade existing packages with `bash ./install.sh --upgrade`. 👀
+
+Package-list refreshes are skipped by default to make repeat deployments faster. Add `--update` to refresh APT package lists before installing the project dependencies:
+
+```bash
+bash ./install.sh --update
+```
+
+To also upgrade the Pi's installed packages, use `--upgrade`:
+
+```bash
+bash ./install.sh --upgrade
+```
+
+`--upgrade` also runs `apt-get update` first. Both flags apply to full deployments only; `--only` deployments skip APT operations. Without either flag, the installer installs the required packages using the Pi's existing APT package lists. If APT cannot locate a package or its lists are stale, rerun with `--update`.
+
+The script connects using `ssh xtendpi` and installs _Python_ and the required _Python packages_.
 It also copies the _poller_, [field map](./fields.json), _systemd unit_, and _NetworkManager dispatcher_ to their required locations.
-It enables _Mosquitto_, but does not enable the poller at boot. Instead, NetworkManager adds the route to `10.20.30.0/24` and starts the poller when the configured Xtend Wi-Fi connection comes up. It stops the poller and removes that route when the connection goes down. The route is installed with `ip route replace`, so rerunning the installer or reconnecting Wi-Fi does not create duplicates.
+With `MQTT_REMOTE=false`, it also installs and enables the local Mosquitto broker and client tools. With `MQTT_REMOTE=true`, it skips installing/enabling the local broker and configures the poller to use the remote endpoint. The Python MQTT client library is installed in either mode because the poller needs it to publish. The installer does not enable the poller at boot. Instead, NetworkManager adds the route to `10.20.30.0/24` and starts the poller when the configured Xtend Wi-Fi connection comes up. It stops the poller and removes that route when the connection goes down. The route is installed with `ip route replace`, so rerunning the installer or reconnecting Wi-Fi does not create duplicates.
 
 The installer reads `XTEND_CONNECTION_UUID` from `settings.env`. If you omit that file, it identifies the saved Wi-Fi connection by looking for `Xtend` in its NetworkManager connection name. You can also pass a UUID explicitly:
 
@@ -169,7 +196,7 @@ bash ./install.sh --only systemd/wifi-poller.service
 bash ./install.sh --only NetworkManager/99-wifi-poller
 ```
 
-The file name is relative to the project directory. Single-file deployments skip dependency installation, so run the full installer first. The poller is restarted if the Xtend Wi-Fi connection is active.
+The file name is relative to the project directory. Single-file deployments skip package installation but still update the MQTT settings from `settings.env`; run the full installer first. The poller is restarted if the Xtend Wi-Fi connection is active.
 
 The SSH user must have permission to run `sudo`; the script may prompt for its password.
 
@@ -190,7 +217,7 @@ To check whether telemetry is being published to MQTT, run this on the Pi:
 mosquitto_sub -h 127.0.0.1 -p 1883 -t 'xtend/telemetry' -v
 ```
 
-Each received message is printed with its topic and JSON payload. Press `Ctrl+C` to stop listening. If no messages arrive, check that `wifi-poller.service` is active and review its logs with `journalctl -u wifi-poller.service -f`.
+This command applies when `MQTT_REMOTE=false`. With a remote broker, subscribe using your MQTT client's connection details and the configured endpoint. Each received message is printed with its topic and JSON payload. Press `Ctrl+C` to stop listening. If no messages arrive, check that `wifi-poller.service` is active and review its logs with `journalctl -u wifi-poller.service -f`.
 
 
 --- 

@@ -4,19 +4,36 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 SETTINGS_FILE="$SCRIPT_DIR/settings.env"
 ONLY_FILE="all"
+DO_UPDATE="false"
+DO_UPGRADE="false"
 
 usage() {
-    printf 'Usage: %s [--only FILE] [ssh-host [xtend-connection-uuid]]\n' "$0" >&2
+    printf 'Usage: %s [--only FILE] [--update] [--upgrade] [ssh-host [xtend-connection-uuid]]\n' "$0" >&2
 }
 
-if [[ "${1:-}" == "--only" ]]; then
-    if (($# < 2)); then
-        usage
-        exit 2
-    fi
-    ONLY_FILE="$2"
-    shift 2
-fi
+while (($#)); do
+    case "$1" in
+        --only)
+            if (($# < 2)); then
+                usage
+                exit 2
+            fi
+            ONLY_FILE="$2"
+            shift 2
+            ;;
+        --upgrade)
+            DO_UPGRADE="true"
+            shift
+            ;;
+        --update)
+            DO_UPDATE="true"
+            shift
+            ;;
+        *)
+            break
+            ;;
+    esac
+done
 
 HOST="${1:-xtendpi}"
 TARGET_UUID="${2:-}"
@@ -24,6 +41,75 @@ TARGET_UUID="${2:-}"
 if (($# > 2)); then
     usage
     exit 2
+fi
+
+if [[ ("$DO_UPDATE" == "true" || "$DO_UPGRADE" == "true") && "$ONLY_FILE" != "all" ]]; then
+    printf '%s\n' '--update and --upgrade can only be used with a full deployment (without --only).' >&2
+    exit 2
+fi
+
+MQTT_REMOTE="false"
+MQTT_ENDPOINT="127.0.0.1:1883"
+MQTT_USERNAME=""
+MQTT_PASSWORD=""
+SETTINGS_UUID=""
+declare -A SETTING_COUNTS=()
+
+if [[ -f "$SETTINGS_FILE" ]]; then
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        [[ ! "$line" =~ [^[:space:]] ]] && continue
+        [[ "$line" =~ ^[[:space:]]*# ]] && continue
+
+        if [[ "$line" != *=* ]]; then
+            printf 'Malformed setting in %s: expected KEY=VALUE.\n' "$SETTINGS_FILE" >&2
+            exit 1
+        fi
+
+        key="${line%%=*}"
+        value="${line#*=}"
+        case "$key" in
+            XTEND_CONNECTION_UUID|MQTT_REMOTE|MQTT_ENDPOINT|MQTT_USERNAME|MQTT_PASSWORD)
+                SETTING_COUNTS["$key"]=$(( ${SETTING_COUNTS["$key"]:-0} + 1 ))
+                if ((SETTING_COUNTS["$key"] > 1)); then
+                    printf 'Duplicate %s entry in %s.\n' "$key" "$SETTINGS_FILE" >&2
+                    exit 1
+                fi
+                ;;
+            *)
+                printf 'Unsupported setting in %s: %s\n' "$SETTINGS_FILE" "$key" >&2
+                exit 1
+                ;;
+        esac
+
+        case "$key" in
+            XTEND_CONNECTION_UUID) SETTINGS_UUID="$value" ;;
+            MQTT_REMOTE) MQTT_REMOTE="${value,,}" ;;
+            MQTT_ENDPOINT) MQTT_ENDPOINT="$value" ;;
+            MQTT_USERNAME) MQTT_USERNAME="$value" ;;
+            MQTT_PASSWORD) MQTT_PASSWORD="$value" ;;
+        esac
+    done < "$SETTINGS_FILE"
+fi
+
+if [[ -z "$TARGET_UUID" ]]; then
+    TARGET_UUID="$SETTINGS_UUID"
+fi
+
+if [[ "$MQTT_REMOTE" != "true" && "$MQTT_REMOTE" != "false" ]]; then
+    printf 'MQTT_REMOTE in %s must be true or false.\n' "$SETTINGS_FILE" >&2
+    exit 1
+fi
+
+if [[ "$MQTT_REMOTE" == "true" ]]; then
+    if [[ ! "$MQTT_ENDPOINT" =~ ^[[:alnum:]][[:alnum:].-]*:[0-9]{1,5}$ ]]; then
+        printf 'MQTT_ENDPOINT in %s must be hostname-or-ip:port when MQTT_REMOTE=true.\n' "$SETTINGS_FILE" >&2
+        exit 1
+    fi
+    MQTT_PORT="${MQTT_ENDPOINT##*:}"
+    if ((10#$MQTT_PORT < 1 || 10#$MQTT_PORT > 65535)); then
+        printf 'MQTT_ENDPOINT port must be between 1 and 65535.\n' >&2
+        exit 1
+    fi
 fi
 
 case "$ONLY_FILE" in
@@ -59,28 +145,6 @@ for file in "${SELECTED_FILES[@]}"; do
         exit 1
     fi
 done
-
-if [[ -z "$TARGET_UUID" && -f "$SETTINGS_FILE" ]]; then
-    settings_uuid=""
-    settings_uuid_count=0
-
-    while IFS= read -r line || [[ -n "$line" ]]; do
-        [[ "$line" =~ ^[[:space:]]*(#.*)?$ ]] && continue
-        if [[ "$line" =~ ^XTEND_CONNECTION_UUID=([[:xdigit:]-]+)$ ]]; then
-            settings_uuid="${BASH_REMATCH[1]}"
-            settings_uuid_count=$((settings_uuid_count + 1))
-        else
-            printf 'Unsupported or malformed settings line in %s\n' "$SETTINGS_FILE" >&2
-            exit 1
-        fi
-    done < "$SETTINGS_FILE"
-
-    if [[ "$settings_uuid_count" -ne 1 ]]; then
-        printf '%s must contain exactly one XTEND_CONNECTION_UUID entry.\n' "$SETTINGS_FILE" >&2
-        exit 1
-    fi
-    TARGET_UUID="$settings_uuid"
-fi
 
 if [[ -z "$TARGET_UUID" ]]; then
     if ! TARGET_UUID="$(ssh "$HOST" 'bash -s' <<'REMOTE'
@@ -130,9 +194,13 @@ fi
 REMOTE_STAGE=""
 DISPATCHER_FILE=""
 REMOTE_INSTALL_FILE="$(mktemp)"
+MQTT_CONFIG_FILE="$(mktemp)"
+chmod 600 "$MQTT_CONFIG_FILE"
+printf 'MQTT_REMOTE=%s\nMQTT_ENDPOINT=%s\nMQTT_USERNAME=%s\nMQTT_PASSWORD=%s\n' \
+    "$MQTT_REMOTE" "$MQTT_ENDPOINT" "$MQTT_USERNAME" "$MQTT_PASSWORD" > "$MQTT_CONFIG_FILE"
 
 cleanup() {
-    rm -f -- "$REMOTE_INSTALL_FILE"
+    rm -f -- "$REMOTE_INSTALL_FILE" "$MQTT_CONFIG_FILE"
     if [[ -n "$DISPATCHER_FILE" ]]; then
         rm -f -- "$DISPATCHER_FILE"
     fi
@@ -162,15 +230,27 @@ stage="$1"
 target_uuid="$2"
 service_user="$3"
 deploy_file="$4"
+mqtt_remote="$5"
+do_upgrade="$6"
+do_update="$7"
 
 if [[ "$deploy_file" == "all" ]]; then
-    apt-get update
-    DEBIAN_FRONTEND=noninteractive apt-get install -y \
-        mosquitto mosquitto-clients python3 python3-paho-mqtt python3-requests
+    if [[ "$do_update" == "true" || "$do_upgrade" == "true" ]]; then
+        apt-get update
+    fi
+    if [[ "$do_upgrade" == "true" ]]; then
+        DEBIAN_FRONTEND=noninteractive apt-get upgrade -y
+    fi
+    packages=(python3 python3-paho-mqtt python3-requests)
+    if [[ "$mqtt_remote" == "false" ]]; then
+        packages+=(mosquitto mosquitto-clients)
+    fi
+    DEBIAN_FRONTEND=noninteractive apt-get install -y "${packages[@]}"
 fi
 
 install -d -o root -g root -m 755 /etc/xtend
 install -d -o root -g root -m 755 /etc/NetworkManager/dispatcher.d
+install -o "$service_user" -g root -m 600 "$stage/mqtt.env" /etc/xtend/mqtt.env
 
 install_service() {
     sed "s/@SERVICE_USER@/$service_user/g" "$stage/wifi-poller.service" \
@@ -187,7 +267,9 @@ case "$deploy_file" in
         install -o root -g root -m 755 "$stage/99-wifi-poller" \
             /etc/NetworkManager/dispatcher.d/99-wifi-poller
         systemctl daemon-reload
-        systemctl enable --now mosquitto
+        if [[ "$mqtt_remote" == "false" ]]; then
+            systemctl enable --now mosquitto
+        fi
         ;;
     xtend_poller.py)
         install -o root -g root -m 755 "$stage/xtend_poller.py" /usr/local/bin/xtend_poller.py
@@ -229,8 +311,9 @@ for file in "${SELECTED_FILES[@]}"; do
             ;;
     esac
 done
+scp "$MQTT_CONFIG_FILE" "$HOST:$REMOTE_STAGE/mqtt.env"
 scp "$REMOTE_INSTALL_FILE" "$HOST:$REMOTE_STAGE/install-remote.sh"
 
-printf 'Deploying %s to %s for Xtend connection %s (sudo may prompt)...\n' \
-    "$ONLY_FILE" "$HOST" "$TARGET_UUID"
-ssh -t "$HOST" "sudo bash '$REMOTE_STAGE/install-remote.sh' '$REMOTE_STAGE' '$TARGET_UUID' '$SERVICE_USER' '$ONLY_FILE'"
+printf 'Deploying %s to %s for Xtend connection %s (MQTT_REMOTE=%s; sudo may prompt)...\n' \
+    "$ONLY_FILE" "$HOST" "$TARGET_UUID" "$MQTT_REMOTE"
+ssh -t "$HOST" "sudo bash '$REMOTE_STAGE/install-remote.sh' '$REMOTE_STAGE' '$TARGET_UUID' '$SERVICE_USER' '$ONLY_FILE' '$MQTT_REMOTE' '$DO_UPGRADE' '$DO_UPDATE'"

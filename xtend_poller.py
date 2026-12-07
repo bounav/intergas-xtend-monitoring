@@ -2,13 +2,66 @@
 import json
 import sys
 import time
+from urllib.parse import urlsplit
+
 import requests
 import paho.mqtt.client as mqtt
 
 CONFIG_PATH = "/etc/xtend/fields.json"
-MQTT_BROKER = "127.0.0.1"
+MQTT_CONFIG_PATH = "/etc/xtend/mqtt.env"
 MQTT_TOPIC = "xtend/telemetry"
 POLL_INTERVAL = 5
+
+
+def load_mqtt_settings() -> tuple[str, int, str | None, str | None]:
+    config = {
+        "MQTT_REMOTE": "false",
+        "MQTT_ENDPOINT": "127.0.0.1:1883",
+        "MQTT_USERNAME": "",
+        "MQTT_PASSWORD": "",
+    }
+
+    with open(MQTT_CONFIG_PATH, "r", encoding="utf-8") as file:
+        for line in file:
+            line = line.rstrip("\r\n")
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            key, separator, value = line.partition("=")
+            if not separator or key not in config:
+                raise ValueError(f"Invalid MQTT setting: {line.partition('=')[0]}")
+            config[key] = value
+
+    remote = config["MQTT_REMOTE"].lower()
+    if remote not in ("true", "false"):
+        raise ValueError("MQTT_REMOTE must be 'true' or 'false'")
+
+    if remote == "false":
+        return "127.0.0.1", 1883, None, None
+
+    endpoint = config["MQTT_ENDPOINT"]
+    try:
+        parsed_endpoint = urlsplit(f"//{endpoint}")
+        host = parsed_endpoint.hostname
+        port = parsed_endpoint.port
+    except ValueError as exc:
+        raise ValueError("MQTT_ENDPOINT must be in host:port format") from exc
+
+    if (
+        not host
+        or port is None
+        or not 1 <= port <= 65535
+        or parsed_endpoint.path
+        or parsed_endpoint.query
+        or parsed_endpoint.fragment
+        or parsed_endpoint.username
+        or parsed_endpoint.password
+    ):
+        raise ValueError("MQTT_ENDPOINT must be in host:port format")
+
+    username = config["MQTT_USERNAME"] or None
+    password = config["MQTT_PASSWORD"] or None
+    return host, port, username, password
+
 
 def decode_payload(raw_stats: dict, field_defs: dict, sentinel: int) -> dict:
     decoded = {"timestamp": int(time.time())}
@@ -66,9 +119,11 @@ def main():
     fields = config["fields"]
     field_query = ",".join(fields.keys())
 
-    # Connect to local MQTT broker
+    mqtt_host, mqtt_port, mqtt_username, mqtt_password = load_mqtt_settings()
     mqtt_client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="xtend-poller")
-    mqtt_client.connect(MQTT_BROKER, 1883, keepalive=60)
+    if mqtt_username is not None or mqtt_password is not None:
+        mqtt_client.username_pw_set(mqtt_username, mqtt_password)
+    mqtt_client.connect(mqtt_host, mqtt_port, keepalive=60)
     mqtt_client.loop_start()
 
     session = requests.Session()
